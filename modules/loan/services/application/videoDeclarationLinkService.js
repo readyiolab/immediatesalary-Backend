@@ -190,7 +190,7 @@ async function uploadPublicVideo(token, file) {
 
   const uploadResult = await s3Service.uploadBuffer(file.buffer, {
     userId: row.user_id,
-    category: 'video_declarations',
+    category: 'video-declarations',
     originalName: file.originalname || 'declaration.webm',
     contentType: mime,
   });

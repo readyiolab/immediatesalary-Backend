@@ -158,11 +158,20 @@ function sanitizeUserId(userId) {
   return id;
 }
 
-function assertAllowedCategory(category) {
-  const normalized = String(category || '')
+function normalizeUploadCategoryAlias(category) {
+  const raw = String(category || '')
     .replace(/^\/+|\/+$/g, '')
     .split('/')
     .pop();
+  // Legacy typos from public video-declaration link path
+  if (raw === 'video_declarations' || raw === 'video_declaration') {
+    return 'video-declarations';
+  }
+  return raw;
+}
+
+function assertAllowedCategory(category) {
+  const normalized = normalizeUploadCategoryAlias(category);
 
   if (!ALLOWED_CATEGORIES.includes(normalized)) {
     throw new Error(`Invalid upload category: ${category}`);

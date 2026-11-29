@@ -315,11 +315,20 @@ function isAllowedCallRecording(file) {
   return false;
 }
 
+function normalizeUploadCategoryAlias(category) {
+  const raw = String(category || '').trim();
+  if (raw === 'video_declarations' || raw === 'video_declaration') {
+    return 'video-declarations';
+  }
+  return raw;
+}
+
 function assertAllowedCategory(category) {
-  if (!ALLOWED_CATEGORIES.includes(category)) {
+  const normalized = normalizeUploadCategoryAlias(category);
+  if (!ALLOWED_CATEGORIES.includes(normalized)) {
     throw new Error(`Invalid upload category: ${category}`);
   }
-  return category;
+  return normalized;
 }
 
 function validateUploadFile(category, file) {
