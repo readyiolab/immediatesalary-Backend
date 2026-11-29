@@ -62,7 +62,7 @@ const MENU_COLLECTION_VIEW = [
 const MENU_COLLECTION_EXEC_VIEW = [
   'reports.collection',
   'collections.dashboard', 'collections.overdue', 'collections.ptp',
-  'collections.punch', 'collections.risk',
+  'collections.risk',
 ];
 
 const WORKFLOW_ROLE_PRESETS = {
@@ -356,7 +356,6 @@ const WORKFLOW_ROLE_PRESETS = {
       ...expandCodes(['case.digio_kyc', 'case.verification', 'case.documents'], CRUD_VIEW),
       perm('system.change_password', CRUD_VIEW),
       ...expandCodes(MENU_COLLECTION_VIEW, CRUD_EDIT),
-      ...expandCodes(['collections.approve', 'collections.targets'], CRUD_EDIT),
     ],
     status_access: [
       { status_code: 'disbursed', can_view: 1, can_update: 1 },
