@@ -697,13 +697,18 @@ exports.digioWebhook = async (req, res) => {
     const extractId = (p) => {
       const docId = p.payload?.document?.id || p.id;
       const kycId = p.payload?.kyc_request?.id;
+      const digilockerKycId = p.payload?.digilocker_request?.kyc_request_id;
       const mandateId = p.payload?.mandate?.id;
+      const ev = String(p.event || '').toLowerCase();
 
-      if (p.event?.includes('doc') || p.event?.includes('esign')) return p.payload?.document?.id || p.id;
-      if (p.event?.includes('kyc')) return kycId || p.id;
-      if (p.event?.includes('mandate')) return mandateId || p.id;
+      if (ev.includes('digilocker') || ev.includes('documents.pulled')) {
+        return digilockerKycId || kycId || p.id;
+      }
+      if (ev.includes('doc') || ev.includes('esign')) return p.payload?.document?.id || p.id;
+      if (ev.includes('kyc')) return kycId || digilockerKycId || p.id;
+      if (ev.includes('mandate')) return mandateId || p.id;
 
-      return docId || kycId || mandateId;
+      return docId || kycId || digilockerKycId || mandateId;
     };
 
     const requestId = extractId(payload);

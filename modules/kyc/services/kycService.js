@@ -1170,14 +1170,15 @@ class KYCService {
    * @param {string} signature - x-digio-signature header
    * @param {Buffer} rawBody - Raw request body buffer for HMAC
    */
-  async handleDigioWebhook(payload, signature, rawBody = null, requestId = null) {
+  async handleDigioWebhook(payload, signature, rawBody = null, requestId = null, options = {}) {
     const { event, reference_id } = payload;
     const eventName = event?.toLowerCase() || '';
+    const skipSignature = options.skipSignature === true;
 
     console.log(`[DigiO Webhook] Processing event: ${eventName}`);
 
-    // 0. Verify Signature if secret is configured
-    if (config.digioWebhookSecret) {
+    // 0. Verify Signature if secret is configured (skip for internal Digio status poll)
+    if (config.digioWebhookSecret && !skipSignature) {
       if (!signature) {
         throw new Error('Missing x-digio-signature or x-digio-checksum header');
       }
@@ -1200,25 +1201,44 @@ class KYCService {
       console.log('[DigiO Webhook] Signature verified successfully');
     }
 
-    if (!['kyc.completed', 'kyc.request.completed', 'kyc_request_completed', 'kyc_completed'].includes(eventName)) {
+    // documents.pulled.successfully arrives before kyc.request.completed — treat as completion signal too.
+    const completionEvents = new Set([
+      'kyc.completed',
+      'kyc.request.completed',
+      'kyc_request_completed',
+      'kyc_completed',
+      'documents.pulled.successfully',
+    ]);
+    if (!completionEvents.has(eventName)) {
       console.log(`Ignoring DigiO event: ${event}`);
       return { status: 'ignored' };
     }
 
+    // DigiLocker pull payload uses kyc_request_id; identity KYC uses kyc_request.id
+    let digioRequestId = requestId ? String(requestId) : null;
+    if (!digioRequestId) {
+      digioRequestId =
+        payload?.payload?.digilocker_request?.kyc_request_id ||
+        payload?.payload?.kyc_request?.id ||
+        payload?.payload?.digilocker_request?.id ||
+        null;
+      if (digioRequestId) digioRequestId = String(digioRequestId);
+    }
+
     // 1. Find KYC record (Identity Verification) using the extracted entity ID (KID_...)
-    const kycRecord = await db.select(TABLES.EKYC_VERIFICATIONS, '*', 'digilocker_code = ?', [requestId]);
+    const kycRecord = await db.select(TABLES.EKYC_VERIFICATIONS, '*', 'digilocker_code = ?', [digioRequestId]);
     
     // 2. Find Bank Detail record (Penny Drop)
-    const bankRecord = await db.select('tbl_disbursal_bank_details', '*', 'penny_drop_ref = ?', [requestId]);
+    const bankRecord = await db.select('tbl_disbursal_bank_details', '*', 'penny_drop_ref = ?', [digioRequestId]);
 
     if (!kycRecord && !bankRecord) {
-      console.log(`[DigiO Webhook] No record found for request ${requestId}. Note: We use digilocker_code/penny_drop_ref to store DigiO IDs.`);
+      console.log(`[DigiO Webhook] No record found for request ${digioRequestId}. Note: We use digilocker_code/penny_drop_ref to store DigiO IDs.`);
       return { status: 'not_found' };
     }
 
     try {
       // 3. Fetch detailed results from DigiO
-      const details = await digioService.getKycStatus(requestId);
+      const details = await digioService.getKycStatus(digioRequestId);
       console.log(`[DigiO Webhook] DigiO Status Response:`, JSON.stringify(details, null, 2));
 
       const isSuccess = ['completed', 'approval_pending', 'approved'].includes(details.status) ||
@@ -1240,7 +1260,7 @@ class KYCService {
       // ==========================================
       // CASE B: IDENTITY KYC (Aadhaar/PAN)
       // ==========================================
-      console.log(`[DigiO Webhook] Processing Identity KYC for Request: ${requestId}`);
+      console.log(`[DigiO Webhook] Processing Identity KYC for Request: ${digioRequestId}`);
 
       // Extract Aadhaar/PAN/Identifiers from evidence
       const actions = details.actions || [];
@@ -1335,7 +1355,7 @@ class KYCService {
       // DigiLocker verified — docs upload still required before journey step completes
       await updateApplicationStep(kycRecord.user_id, 'ekyc', STEP_STATUS.IN_PROGRESS);
 
-      console.log(`[DigiO Webhook] KYC request ${requestId} verified successfully.`);
+      console.log(`[DigiO Webhook] KYC request ${digioRequestId} verified successfully.`);
       return { status: 'verified', userId: kycRecord.user_id };
 
     } catch (error) {
@@ -1470,6 +1490,57 @@ class KYCService {
   }
 
   /**
+   * Digio DigiKYC poll fallback when webhook is delayed (KID… request ids).
+   */
+  async syncDigioKycIfReady(userId, kycRecord) {
+    if (!userId || !kycRecord || !config.digioKycLiveEnabled || !config.digioConfigured) {
+      return { synced: false, status: null };
+    }
+    const status = String(kycRecord.verification_status || '').toLowerCase();
+    if (status === VERIFICATION_STATUS.VERIFIED) {
+      return { synced: false, status: 'verified', kyc: kycRecord };
+    }
+    const requestId = String(
+      kycRecord.digio_request_id || kycRecord.digilocker_code || ''
+    ).trim();
+    if (!/^KID/i.test(requestId)) return { synced: false, status: status || null, kyc: kycRecord };
+
+    const openStatuses = new Set(['initiated', 'pending', 'in_progress', 'manual']);
+    if (!openStatuses.has(status)) {
+      return { synced: false, status: status || null, kyc: kycRecord };
+    }
+
+    try {
+      const details = await digioService.getKycStatus(requestId);
+      const digioStatus = String(details.status || details.state || '').toLowerCase();
+      if (!['completed', 'approval_pending', 'approved'].includes(digioStatus)) {
+        return { synced: false, status: status || null, kyc: kycRecord };
+      }
+      // Reuse webhook completion path with a synthetic completed event payload.
+      await this.handleDigioWebhook(
+        {
+          event: 'kyc.request.completed',
+          reference_id: details.reference_id || null,
+          payload: { kyc_request: { id: requestId, status: digioStatus } },
+        },
+        null,
+        null,
+        requestId,
+        { skipSignature: true }
+      );
+      const refreshed = await db.select(TABLES.EKYC_VERIFICATIONS, '*', 'id = ?', [kycRecord.id]);
+      return {
+        synced: true,
+        status: String(refreshed?.verification_status || 'verified').toLowerCase(),
+        kyc: refreshed || kycRecord,
+      };
+    } catch (err) {
+      console.error(`[Digio KYC Sync] user=${userId} kid=${requestId}:`, err.message);
+      return { synced: false, status: status || null, kyc: kycRecord };
+    }
+  }
+
+  /**
    * If DigiLocker session is still open in DB but Digitap already has success details,
    * complete the KYC row (covers missed/late webhooks and customer return polling).
    * @returns {Promise<{ synced: boolean, status: string|null, kyc?: object }>}
@@ -1506,11 +1577,16 @@ class KYCService {
     ).trim();
     if (!txnId) return { synced: false, status: status || null, kyc: kycRecord };
 
+    // Digio DigiKYC (KID…) — never call Digitap DigiLocker APIs for these sessions.
+    if (/^KID/i.test(txnId) || String(kycRecord.kyc_type || '').toLowerCase() === 'digio') {
+      return this.syncDigioKycIfReady(userId, kycRecord);
+    }
+
     const openStatuses = new Set(['initiated', 'pending', 'in_progress', 'manual']);
     const kycType = String(kycRecord.kyc_type || '').toLowerCase();
     const looksDigitap =
-      ['digitap', 'digilocker', 'digio'].includes(kycType) ||
-      Boolean(kycRecord.digilocker_code || kycRecord.digio_request_id);
+      ['digitap', 'digilocker'].includes(kycType) ||
+      Boolean(kycRecord.digilocker_code);
 
     // Allow sync when still open, or when a DigiLocker txn exists but status was clobbered to manual/pending
     if (!openStatuses.has(status) && !(looksDigitap && status !== 'failed' && status !== 'verified')) {
@@ -1518,6 +1594,9 @@ class KYCService {
     }
     if (status === 'failed') {
       return { synced: false, status: 'failed', kyc: kycRecord };
+    }
+    if (!config.digitapDigilockerLiveEnabled) {
+      return { synced: false, status: status || null, kyc: kycRecord };
     }
 
     inFlightSyncs.add(userId);
