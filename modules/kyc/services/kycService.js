@@ -417,14 +417,27 @@ class KYCService {
     const initiatedAt = new Date().toISOString();
 
     const mobileDigits = String(user.mobile || '').replace(/\D/g, '');
-    const mobile10 = mobileDigits.length >= 10 ? mobileDigits.slice(-10) : '';
-    if (!/^[6-9]\d{9}$/.test(mobile10)) {
+    const mobile10 = /^[6-9]\d{9}$/.test(mobileDigits.slice(-10))
+      ? mobileDigits.slice(-10)
+      : '';
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail);
+    // Digio customer_identifier: prefer mobile; email-only login can use email.
+    if (!mobile10 && !emailOk) {
       const err = new Error(
         config.digioKycLiveEnabled
-          ? 'Mobile number required for Digio KYC. Update the customer mobile (10-digit Indian number) and try again.'
-          : 'Mobile number required for DigiLocker. Update the customer mobile (10-digit Indian number) and try again.'
+          ? 'Mobile or email required for Digio KYC. Update the customer profile and try again.'
+          : 'Mobile or email required for DigiLocker. Update the customer profile and try again.'
       );
-      err.code = config.digioKycLiveEnabled ? 'DIGIO_KYC_MOBILE' : 'DIGITAP_DIGILOCKER_MOBILE';
+      err.code = config.digioKycLiveEnabled ? 'DIGIO_KYC_IDENTIFIER' : 'DIGITAP_DIGILOCKER_IDENTIFIER';
+      err.statusCode = 400;
+      throw err;
+    }
+    // Digitap DigiLocker path still needs mobile (legacy API).
+    if (!config.digioKycLiveEnabled && !mobile10) {
+      const err = new Error(
+        'Mobile number required for DigiLocker. Update the customer mobile (10-digit Indian number) and try again.'
+      );
+      err.code = 'DIGITAP_DIGILOCKER_MOBILE';
       err.statusCode = 400;
       throw err;
     }
@@ -442,13 +455,14 @@ class KYCService {
         redirectionUrl ||
         `${String(process.env.FRONTEND_URL || 'https://loan.immediatesalary.com').split(',')[0].trim().replace(/\/$/, '')}/dashboard?digilocker=success`;
 
+      const digioIdentifier = mobile10 || customerEmail;
       const useSdkNotifyOff = initiatedBy === 'customer' || skipEmail === true;
       const digioKyc = await digioService.createKycRequest(
         {
-          customer_identifier: mobile10 || customerEmail,
+          customer_identifier: digioIdentifier,
           customer_name: fullName.slice(0, 100),
           customer_email: customerEmail || undefined,
-          customer_phone: mobile10,
+          customer_phone: mobile10 || undefined,
           redirect_url: returnUrl,
           notify_customer: useSdkNotifyOff ? false : true,
         },

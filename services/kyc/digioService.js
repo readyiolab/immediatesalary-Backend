@@ -79,11 +79,16 @@ function firstParty(response = {}) {
 }
 
 function extractDigioAccessToken(response = {}, party = {}) {
+  const fromObj = (tok) => {
+    if (!tok) return null;
+    if (typeof tok === 'string') return tok;
+    return tok.id || tok.token || tok.access_token || null;
+  };
   return (
-    party.access_token?.id ||
-    (typeof party.access_token === 'string' ? party.access_token : null) ||
-    response.access_token?.id ||
-    (typeof response.access_token === 'string' ? response.access_token : null) ||
+    fromObj(party.access_token) ||
+    fromObj(response.access_token) ||
+    response.tokenId ||
+    response.token_id ||
     null
   );
 }
