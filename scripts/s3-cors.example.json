@@ -1,0 +1,21 @@
+[
+  {
+    "AllowedHeaders": ["*"],
+    "AllowedMethods": ["GET", "PUT", "POST", "HEAD"],
+    "AllowedOrigins": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "https://loan.immediatesalary.com",
+      "https://immediatesalary.com",
+      "https://www.immediatesalary.com",
+      "https://loan.instantrupiya.com",
+      "https://instantrupiya.com",
+      "https://www.instantrupiya.com",
+      "https://loan.lendigomicrocare.com",
+      "https://lendigomicrocare.com",
+      "https://www.lendigomicrocare.com"
+    ],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3000
+  }
+]

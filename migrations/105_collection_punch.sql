@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS `tbl_collection_punches` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `loan_application_id` INT NOT NULL,
+  `repayment_id` INT NOT NULL,
+  `reference_amount` DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `reference_no` VARCHAR(128) DEFAULT NULL,
+  `payment_mode` VARCHAR(32) DEFAULT 'bank_transfer',
+  `collection_date` DATE NOT NULL,
+  `status` ENUM('draft','pending_approval','approved','rejected') NOT NULL DEFAULT 'pending_approval',
+  `requested_by` INT DEFAULT NULL,
+  `requested_at` DATETIME DEFAULT NULL,
+  `approved_by` INT DEFAULT NULL,
+  `approved_at` DATETIME DEFAULT NULL,
+  `rejection_reason` VARCHAR(512) DEFAULT NULL,
+  `ledger_entry_id` INT DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cp_status_requested` (`status`, `requested_at`),
+  KEY `idx_cp_loan_status` (`loan_application_id`, `status`),
+  KEY `idx_cp_repayment` (`repayment_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,5042 @@
+[
+  {
+    "index": 1,
+    "name": "salary_detected",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if summary.salary.detected == true, else 0"
+  },
+  {
+    "index": 2,
+    "name": "salary_count",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "summary.salary.count — number of salary credits in statement period"
+  },
+  {
+    "index": 3,
+    "name": "salary_total_amount",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "summary.salary.total_amount — cumulative salary received"
+  },
+  {
+    "index": 4,
+    "name": "salary_avg_amount",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "summary.salary.average_amount — avg monthly salary credit"
+  },
+  {
+    "index": 5,
+    "name": "salary_cv",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "std(salary_amounts) / mean(salary_amounts) — coefficient of variation"
+  },
+  {
+    "index": 6,
+    "name": "salary_months_covered",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Number of distinct months with ≥1 salary credit"
+  },
+  {
+    "index": 7,
+    "name": "salary_regularity_score",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "salary_count / statement_months — fraction of months with salary"
+  },
+  {
+    "index": 8,
+    "name": "salary_first_to_last_days",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "Days between first and last salary credit (salary.date_range span)"
+  },
+  {
+    "index": 9,
+    "name": "salary_min_amount",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "min(salary transaction amounts)"
+  },
+  {
+    "index": 10,
+    "name": "salary_max_amount",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "max(salary transaction amounts)"
+  },
+  {
+    "index": 11,
+    "name": "salary_min_max_ratio",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "salary_min_amount / salary_max_amount — income stability"
+  },
+  {
+    "index": 12,
+    "name": "salary_confidence_avg",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "mean(salary.transactions[*].confidence) — ML confidence of classification"
+  },
+  {
+    "index": 13,
+    "name": "salary_vendor_count",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "len(summary.salary.vendors) — number of distinct salary sources"
+  },
+  {
+    "index": 14,
+    "name": "multi_employer_flag",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if salary_vendor_count > 1 — multiple salary sources"
+  },
+  {
+    "index": 15,
+    "name": "monthly_income_avg",
+    "source": "bank",
+    "category": "Income & Salary",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.propensity_to_save.raw_metrics.monthly_income"
+  },
+  {
+    "index": 16,
+    "name": "payday_loan_detected",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if summary.payday_loans.detected == true"
+  },
+  {
+    "index": 17,
+    "name": "payday_loan_count",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "summary.payday_loans.count — total payday loan disbursals"
+  },
+  {
+    "index": 18,
+    "name": "payday_loan_total_amount",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "summary.payday_loans.total_amount"
+  },
+  {
+    "index": 19,
+    "name": "payday_loan_lender_count",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "len(summary.payday_loans.lenders) — number of distinct payday lenders"
+  },
+  {
+    "index": 20,
+    "name": "payday_loan_avg_amount",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "payday_total / payday_count"
+  },
+  {
+    "index": 21,
+    "name": "payday_loan_to_salary_ratio",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "payday_total / salary_total — leverage indicator"
+  },
+  {
+    "index": 22,
+    "name": "payday_loan_monthly_frequency",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "payday_count / statement_months"
+  },
+  {
+    "index": 23,
+    "name": "payday_loan_recency_days",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Days from latest payday loan date to statement end date"
+  },
+  {
+    "index": 24,
+    "name": "payday_loan_max_single",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "max(payday_loan transaction amounts)"
+  },
+  {
+    "index": 25,
+    "name": "payday_loans_per_month_3m",
+    "source": "bank",
+    "category": "Payday Loan Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Count of payday loans in last 3 months / 3"
+  },
+  {
+    "index": 26,
+    "name": "loan_repayment_count",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "summary.loan_repayments.count"
+  },
+  {
+    "index": 27,
+    "name": "loan_repayment_total",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "summary.loan_repayments.total_amount"
+  },
+  {
+    "index": 28,
+    "name": "loan_repayment_avg",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "summary.loan_repayments.average_amount"
+  },
+  {
+    "index": 29,
+    "name": "loan_repayment_lender_count",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "len(loan_repayments.lenders)"
+  },
+  {
+    "index": 30,
+    "name": "loan_repayment_to_income_ratio",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "loan_repayment_total / total_income — FOIR proxy"
+  },
+  {
+    "index": 31,
+    "name": "major_lender_repayment_count",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "Count of repayments with lender_type=MAJOR_LENDER"
+  },
+  {
+    "index": 32,
+    "name": "nbfc_repayment_count",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "Count of repayments with lender_type=GENERIC_NBFC or SMALL_NBFC"
+  },
+  {
+    "index": 33,
+    "name": "payday_repayment_count",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Count of repayments with lender_type=PAYDAY"
+  },
+  {
+    "index": 34,
+    "name": "loan_repayment_monthly_avg",
+    "source": "bank",
+    "category": "Loan Repayments",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "loan_repayment_total / statement_months"
+  },
+  {
+    "index": 35,
+    "name": "total_emi_count",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "analytics.recurring_commitment_reliability.raw_metrics.total_emi"
+  },
+  {
+    "index": 36,
+    "name": "total_emi_bounce_count",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "raw_metrics.total_emi_bounce"
+  },
+  {
+    "index": 37,
+    "name": "emi_bounce_rate",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "total_emi_bounce / total_emi — fraction of bounced EMIs"
+  },
+  {
+    "index": 38,
+    "name": "total_fixed_obligations",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "raw_metrics.total_fixed_obligations — total EMI outflows"
+  },
+  {
+    "index": 39,
+    "name": "monthly_emi_obligation",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "analytics.debt_service_capacity.inputs_used.monthly_emi"
+  },
+  {
+    "index": 40,
+    "name": "total_penalty_charges",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "raw_metrics.total_penalty_charges"
+  },
+  {
+    "index": 41,
+    "name": "total_ecs_nach_count",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "raw_metrics.total_ecs_nach — mandate count"
+  },
+  {
+    "index": 42,
+    "name": "recurring_obligations_detected",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if raw_metrics.recurring_obligations_detected >= 1"
+  },
+  {
+    "index": 43,
+    "name": "emi_success_rate",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.recurring_commitment_reliability.sub_scores.emi_success_rate.success_rate"
+  },
+  {
+    "index": 44,
+    "name": "nach_return_rate",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "analytics.recurring_commitment_reliability.sub_scores.nach_reliability.return_rate"
+  },
+  {
+    "index": 45,
+    "name": "obligation_hit_rate",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.obligation_hit_rate.hit_rate — months with EMI / total months"
+  },
+  {
+    "index": 46,
+    "name": "monthly_consistency_score",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.monthly_consistency.score"
+  },
+  {
+    "index": 47,
+    "name": "obligation_cv",
+    "source": "bank",
+    "category": "EMI & Fixed Obligations",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.obligation_stability.cv — EMI amount coefficient of variation"
+  },
+  {
+    "index": 48,
+    "name": "total_credits",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "fraud_analysis.indicators.equal_credit_debit.details.credit_total"
+  },
+  {
+    "index": 49,
+    "name": "total_debits",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "fraud_analysis.indicators.equal_credit_debit.details.debit_total"
+  },
+  {
+    "index": 50,
+    "name": "net_cash_flow_total",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "total_credits - total_debits over full statement period"
+  },
+  {
+    "index": 51,
+    "name": "avg_monthly_credits",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.avg_receipts_last_3_months (3M average)"
+  },
+  {
+    "index": 52,
+    "name": "avg_monthly_debits",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_payments_last_3_months"
+  },
+  {
+    "index": 53,
+    "name": "avg_monthly_credits_6m",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_receipts_last_6_months"
+  },
+  {
+    "index": 54,
+    "name": "avg_monthly_debits_6m",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_payments_last_6_months"
+  },
+  {
+    "index": 55,
+    "name": "avg_monthly_credits_12m",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_receipts_last_12_months"
+  },
+  {
+    "index": 56,
+    "name": "credit_debit_ratio",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "total_credits / total_debits — overall flow balance"
+  },
+  {
+    "index": 57,
+    "name": "credit_count",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "total credit transactions"
+  },
+  {
+    "index": 58,
+    "name": "debit_count",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "total debit transactions"
+  },
+  {
+    "index": 59,
+    "name": "net_cash_flow_3m",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sum(monthly_breakup[-3:].net_cash_flow)"
+  },
+  {
+    "index": 60,
+    "name": "net_cash_flow_6m",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sum(monthly_breakup[-6:].net_cash_flow)"
+  },
+  {
+    "index": 61,
+    "name": "cashflow_volatility_cv",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "std(monthly net_cash_flow) / abs(mean) across all months"
+  },
+  {
+    "index": 62,
+    "name": "months_positive_cashflow",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "count of months where net_cash_flow > 0"
+  },
+  {
+    "index": 63,
+    "name": "months_negative_cashflow",
+    "source": "bank",
+    "category": "Cash Flow",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "count of months where net_cash_flow < 0"
+  },
+  {
+    "index": 64,
+    "name": "avg_eod_balance",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.avg_eod_balance / propensity_to_save.raw_metrics.avg_eod_balance"
+  },
+  {
+    "index": 65,
+    "name": "avg_balance_3m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.avg_balance_last_3_months"
+  },
+  {
+    "index": 66,
+    "name": "avg_balance_6m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.avg_balance_last_6_months"
+  },
+  {
+    "index": 67,
+    "name": "avg_balance_12m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.avg_balance_last_12_months"
+  },
+  {
+    "index": 68,
+    "name": "min_balance_3m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.min_balance_last_3_months"
+  },
+  {
+    "index": 69,
+    "name": "min_balance_6m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.min_balance_last_6_months"
+  },
+  {
+    "index": 70,
+    "name": "max_balance_3m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "analytics.max_balance_last_3_months"
+  },
+  {
+    "index": 71,
+    "name": "max_balance_12m",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "analytics.max_balance_last_12_months"
+  },
+  {
+    "index": 72,
+    "name": "balance_cv",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.balance_stability.cv — coefficient of variation of daily balances"
+  },
+  {
+    "index": 73,
+    "name": "days_negative_balance",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "analytics.days_with_negative_balance"
+  },
+  {
+    "index": 74,
+    "name": "negative_balance_flag",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if min_balance_12m < 0"
+  },
+  {
+    "index": 75,
+    "name": "min_to_avg_balance_ratio",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "min_balance_3m / avg_balance_3m — buffer indicator"
+  },
+  {
+    "index": 76,
+    "name": "balance_trend_slope_pct",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "propensity_to_save.sub_scores.balance_trend.slope_pct"
+  },
+  {
+    "index": 77,
+    "name": "balance_trend_direction",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if balance_trend == GROWING"
+  },
+  {
+    "index": 78,
+    "name": "avg_balance_day1",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_balance_nth_day_6m.day_1 — post-salary day balance"
+  },
+  {
+    "index": 79,
+    "name": "avg_balance_day5",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_balance_nth_day_6m.day_5"
+  },
+  {
+    "index": 80,
+    "name": "avg_balance_day10",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_balance_nth_day_6m.day_10"
+  },
+  {
+    "index": 81,
+    "name": "avg_balance_day15",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_balance_nth_day_6m.day_15"
+  },
+  {
+    "index": 82,
+    "name": "avg_balance_day30",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.avg_balance_nth_day_6m.day_30"
+  },
+  {
+    "index": 83,
+    "name": "balance_day1_to_day30_drop",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "(avg_balance_day1 - avg_balance_day30) / avg_balance_day1 — intra-month burn"
+  },
+  {
+    "index": 84,
+    "name": "eod_balance_months_income_cover",
+    "source": "bank",
+    "category": "Balance Analytics",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "avg_eod / monthly_income_avg — months of income held as balance"
+  },
+  {
+    "index": 85,
+    "name": "propensity_to_save_score",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.propensity_to_save.score (0-100)"
+  },
+  {
+    "index": 86,
+    "name": "savings_rate",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "propensity_to_save.sub_scores.savings_rate.savings_rate"
+  },
+  {
+    "index": 87,
+    "name": "monthly_investment_amount",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.savings_rate.monthly_investment"
+  },
+  {
+    "index": 88,
+    "name": "dedicated_instruments_count",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.dedicated_instruments.instrument_count"
+  },
+  {
+    "index": 89,
+    "name": "savings_regularity_rate",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.savings_regularity.regularity_rate"
+  },
+  {
+    "index": 90,
+    "name": "months_with_savings",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.savings_regularity.months_with_savings"
+  },
+  {
+    "index": 91,
+    "name": "balance_buffer_months_income",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.balance_buffer.months_of_income"
+  },
+  {
+    "index": 92,
+    "name": "emergency_fund_months_covered",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.emergency_fund_coverage.months_covered"
+  },
+  {
+    "index": 93,
+    "name": "total_investment_outflows",
+    "source": "bank",
+    "category": "Savings Behavior",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "propensity_to_save.raw_metrics.total_investment_outflows"
+  },
+  {
+    "index": 94,
+    "name": "debt_service_capacity_score",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.debt_service_capacity.score (0-100)"
+  },
+  {
+    "index": 95,
+    "name": "debt_service_band_code",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "categorical",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Encoded: VERY_LOW_RISK=5 LOW=4 MEDIUM=3 HIGH=2 VERY_HIGH=1"
+  },
+  {
+    "index": 96,
+    "name": "foir",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "monthly_emi / avg_monthly_salary (Fixed Obligation to Income Ratio)"
+  },
+  {
+    "index": 97,
+    "name": "total_payday_debt",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "inputs_used.total_payday_debt"
+  },
+  {
+    "index": 98,
+    "name": "total_loan_disbursal",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "inputs_used.total_loan_disbursal"
+  },
+  {
+    "index": 99,
+    "name": "existing_debt_load_ratio",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.existing_debt_load.debt_ratio — total_debt / annual_income"
+  },
+  {
+    "index": 100,
+    "name": "total_debt_amount",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.existing_debt_load.total_debt"
+  },
+  {
+    "index": 101,
+    "name": "months_of_cover_eod",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.eod_buffer.months_of_cover"
+  },
+  {
+    "index": 102,
+    "name": "negative_balance_penalty_score",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.eod_buffer.negative_balance_penalty"
+  },
+  {
+    "index": 103,
+    "name": "monthly_utilities",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "inputs_used.monthly_utilities"
+  },
+  {
+    "index": 104,
+    "name": "debt_service_capacity_sub_score_1",
+    "source": "bank",
+    "category": "Debt Service Capacity",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.income_stability.score"
+  },
+  {
+    "index": 105,
+    "name": "financial_discipline_score",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.financial_discipline.score (0-100)"
+  },
+  {
+    "index": 106,
+    "name": "financial_discipline_band_code",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "categorical",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Encoded VERY_HIGH_RISK=1 … VERY_LOW_RISK=5"
+  },
+  {
+    "index": 107,
+    "name": "hard_override_applied_flag",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if hard_override_applied is not null"
+  },
+  {
+    "index": 108,
+    "name": "total_bounces",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "raw_metrics.total_bounces"
+  },
+  {
+    "index": 109,
+    "name": "bounce_frequency_per_month",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.bounce_frequency.bounces_per_month"
+  },
+  {
+    "index": 110,
+    "name": "penalty_burden_ratio",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.penalty_burden.penalty_ratio"
+  },
+  {
+    "index": 111,
+    "name": "total_penalty_amount",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "raw_metrics.total_penalty_amount"
+  },
+  {
+    "index": 112,
+    "name": "negative_balance_day_pct",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.negative_balance_days.neg_day_pct"
+  },
+  {
+    "index": 113,
+    "name": "returned_mandates_per_month",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.returned_mandates.returns_per_month"
+  },
+  {
+    "index": 114,
+    "name": "reversal_pct",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.reversal_rate.reversal_pct"
+  },
+  {
+    "index": 115,
+    "name": "min_balance_violations_per_month",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.min_balance_violations.violations_per_month"
+  },
+  {
+    "index": 116,
+    "name": "balance_volatility_cv",
+    "source": "bank",
+    "category": "Financial Discipline",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.balance_volatility.cv"
+  },
+  {
+    "index": 117,
+    "name": "recurring_commitment_score",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "analytics.recurring_commitment_reliability.score"
+  },
+  {
+    "index": 118,
+    "name": "recurring_band_code",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "categorical",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Encoded VERY_HIGH_RISK=1 … VERY_LOW_RISK=5"
+  },
+  {
+    "index": 119,
+    "name": "emi_bounce_severity_score",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.bounce_severity.score"
+  },
+  {
+    "index": 120,
+    "name": "weighted_bounces_per_month",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.bounce_severity.weighted_bounces_per_month"
+  },
+  {
+    "index": 121,
+    "name": "penalty_ratio_score",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "sub_scores.penalty_ratio.score"
+  },
+  {
+    "index": 122,
+    "name": "nach_reliability_score",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.nach_reliability.score"
+  },
+  {
+    "index": 123,
+    "name": "nach_total_mandates",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "sub_scores.nach_reliability.nach_total"
+  },
+  {
+    "index": 124,
+    "name": "mandate_return_count",
+    "source": "bank",
+    "category": "Recurring Reliability",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "sub_scores.nach_reliability.mandate_returns"
+  },
+  {
+    "index": 125,
+    "name": "cash_withdrawal_detected",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if summary.cash_withdrawal.detected"
+  },
+  {
+    "index": 126,
+    "name": "cash_withdrawal_count",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.cash_withdrawal.count"
+  },
+  {
+    "index": 127,
+    "name": "cash_withdrawal_total",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.cash_withdrawal.total_amount"
+  },
+  {
+    "index": 128,
+    "name": "cash_withdrawal_avg",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.cash_withdrawal.average_amount"
+  },
+  {
+    "index": 129,
+    "name": "cash_withdrawal_to_income_ratio",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "cash_withdrawal_total / salary_total_amount"
+  },
+  {
+    "index": 130,
+    "name": "cash_withdrawal_monthly_freq",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "cash_withdrawal_count / statement_months"
+  },
+  {
+    "index": 131,
+    "name": "atm_own_bank_count",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count of withdrawals with channel=ATM_OWN"
+  },
+  {
+    "index": 132,
+    "name": "atm_other_bank_count",
+    "source": "bank",
+    "category": "Cash & ATM Behavior",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "low",
+    "formula": "count with channel=ATM_NFS — other-bank ATM usage"
+  },
+  {
+    "index": 133,
+    "name": "circular_txn_detected",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if summary.circular_transactions.detected"
+  },
+  {
+    "index": 134,
+    "name": "circular_txn_count",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.count"
+  },
+  {
+    "index": 135,
+    "name": "circular_txn_total_amount",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.total_amount"
+  },
+  {
+    "index": 136,
+    "name": "circular_clusters",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.clusters — distinct circular clusters"
+  },
+  {
+    "index": 137,
+    "name": "circular_outflow_ratio",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.outflow_ratio — debit/credit in circular chains"
+  },
+  {
+    "index": 138,
+    "name": "circular_structuring_patterns",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.structuring_patterns"
+  },
+  {
+    "index": 139,
+    "name": "circular_flip_pairs",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.flip_pairs_detected"
+  },
+  {
+    "index": 140,
+    "name": "circular_net_retained",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "circular_transactions.net_retained — net funds retained after circular flow"
+  },
+  {
+    "index": 141,
+    "name": "circular_risk_level",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "categorical",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Encoded: LOW=1 MEDIUM=2 HIGH=3"
+  },
+  {
+    "index": 142,
+    "name": "circular_trigger_credit_total",
+    "source": "bank",
+    "category": "Circular & Fraud Risk",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "circular_transactions.trigger_credit_total"
+  },
+  {
+    "index": 143,
+    "name": "fraud_total_indicators",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "fraud_analysis.summary.total_indicators"
+  },
+  {
+    "index": 144,
+    "name": "fraud_total_flagged",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "fraud_analysis.summary.total_flagged"
+  },
+  {
+    "index": 145,
+    "name": "fraud_high_severity_count",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "fraud_analysis.summary.high_severity"
+  },
+  {
+    "index": 146,
+    "name": "fraud_medium_severity_count",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "fraud_analysis.summary.medium_severity"
+  },
+  {
+    "index": 147,
+    "name": "fraud_low_severity_count",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "fraud_analysis.summary.low_severity"
+  },
+  {
+    "index": 148,
+    "name": "irregular_interest_charges_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if indicator=irregular_interest_charges AND flag=Y"
+  },
+  {
+    "index": 149,
+    "name": "irregular_salary_credits_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if indicator=irregular_salary_credits AND flag=Y"
+  },
+  {
+    "index": 150,
+    "name": "negative_eod_balance_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if indicator=negative_eod_balance AND flag=Y"
+  },
+  {
+    "index": 151,
+    "name": "equal_credit_debit_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if total credits ≈ total debits (amount or count match)"
+  },
+  {
+    "index": 152,
+    "name": "suspicious_rtgs_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if indicator=suspicious_rtgs_imps AND flag=Y"
+  },
+  {
+    "index": 153,
+    "name": "salary_timing_irregular_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "fraud indicator: salary timing_irregular field"
+  },
+  {
+    "index": 154,
+    "name": "salary_amount_variance_flag",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "fraud indicator: salary amount_variance field"
+  },
+  {
+    "index": 155,
+    "name": "total_fraud_severity_score",
+    "source": "bank",
+    "category": "Fraud Indicators",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "3*high_severity + 2*medium_severity + 1*low_severity weighted composite"
+  },
+  {
+    "index": 156,
+    "name": "customer_payment_count",
+    "source": "bank",
+    "category": "Customer Payments",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "summary.customer_payments.count"
+  },
+  {
+    "index": 157,
+    "name": "customer_payment_total",
+    "source": "bank",
+    "category": "Customer Payments",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "summary.customer_payments.total_amount"
+  },
+  {
+    "index": 158,
+    "name": "customer_payment_avg",
+    "source": "bank",
+    "category": "Customer Payments",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "summary.customer_payments.average_amount"
+  },
+  {
+    "index": 159,
+    "name": "customer_payment_monthly_freq",
+    "source": "bank",
+    "category": "Customer Payments",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "customer_payment_count / statement_months"
+  },
+  {
+    "index": 160,
+    "name": "customer_payment_to_income_ratio",
+    "source": "bank",
+    "category": "Customer Payments",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "customer_payment_total / salary_total — non-salary income share"
+  },
+  {
+    "index": 161,
+    "name": "loan_advance_detected",
+    "source": "bank",
+    "category": "Loans & Advances",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if summary.loan_and_advances.detected"
+  },
+  {
+    "index": 162,
+    "name": "loan_advance_count",
+    "source": "bank",
+    "category": "Loans & Advances",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.loan_and_advances.count"
+  },
+  {
+    "index": 163,
+    "name": "loan_advance_total",
+    "source": "bank",
+    "category": "Loans & Advances",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.loan_and_advances.total_amount"
+  },
+  {
+    "index": 164,
+    "name": "loan_advance_avg",
+    "source": "bank",
+    "category": "Loans & Advances",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.loan_and_advances.average_amount"
+  },
+  {
+    "index": 165,
+    "name": "total_spending",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "sum of all debit transactions"
+  },
+  {
+    "index": 166,
+    "name": "monthly_avg_spending",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "propensity_to_save.raw_metrics.total_expense / statement_months"
+  },
+  {
+    "index": 167,
+    "name": "spending_to_income_ratio",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "total_expense / total_income — lifestyle spend rate"
+  },
+  {
+    "index": 168,
+    "name": "debit_txn_per_day",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "debit_count / (first_date to last_date days)"
+  },
+  {
+    "index": 169,
+    "name": "avg_debit_amount",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "total_debits / debit_count"
+  },
+  {
+    "index": 170,
+    "name": "upi_debit_count",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "count of debits via UPI mode"
+  },
+  {
+    "index": 171,
+    "name": "pos_debit_count",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count of POS (card) debit transactions"
+  },
+  {
+    "index": 172,
+    "name": "high_value_debit_count",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "count of debit transactions > 50,000"
+  },
+  {
+    "index": 173,
+    "name": "discretionary_spend_share",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "dining + entertainment spend / total_debits"
+  },
+  {
+    "index": 174,
+    "name": "intl_txn_count",
+    "source": "bank",
+    "category": "Spending Patterns",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count of DC INTL POS TXN MARKUP entries"
+  },
+  {
+    "index": 175,
+    "name": "month_credit_trend_slope",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Linear regression slope of total_credits across monthly_breakup"
+  },
+  {
+    "index": 176,
+    "name": "month_debit_trend_slope",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "Linear regression slope of total_debits across monthly_breakup"
+  },
+  {
+    "index": 177,
+    "name": "month_balance_trend_slope",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Linear regression slope of avg_balance across monthly_breakup"
+  },
+  {
+    "index": 178,
+    "name": "max_single_month_credits",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "max(monthly_breakup[*].total_credits)"
+  },
+  {
+    "index": 179,
+    "name": "min_single_month_credits",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "min(monthly_breakup[*].total_credits) — worst month income"
+  },
+  {
+    "index": 180,
+    "name": "credit_count_trend_slope",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "Slope of credit_count per month"
+  },
+  {
+    "index": 181,
+    "name": "zero_activity_months_count",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "count of months with total_credits == 0 (dormant months)"
+  },
+  {
+    "index": 182,
+    "name": "statement_months_active",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "analytics.recurring_commitment_reliability.raw_metrics.statement_months"
+  },
+  {
+    "index": 183,
+    "name": "last_3m_vs_prev_3m_credit_ratio",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "avg_credits_last_3m / avg_credits_prev_3m — recent income trend"
+  },
+  {
+    "index": 184,
+    "name": "last_3m_vs_prev_3m_balance_ratio",
+    "source": "bank",
+    "category": "Monthly Trend",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "avg_balance_3m / avg_balance_6m — recent balance trend"
+  },
+  {
+    "index": 185,
+    "name": "self_transfer_detected",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "low",
+    "formula": "1 if summary.self_transfer.detected"
+  },
+  {
+    "index": 186,
+    "name": "self_transfer_count",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "summary.self_transfer.count"
+  },
+  {
+    "index": 187,
+    "name": "self_transfer_total",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "summary.self_transfer.total_amount"
+  },
+  {
+    "index": 188,
+    "name": "credit_reversal_detected",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if summary.credit_reversal.detected"
+  },
+  {
+    "index": 189,
+    "name": "credit_reversal_count",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "summary.credit_reversal.count"
+  },
+  {
+    "index": 190,
+    "name": "inward_bounce_detected",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if summary.inward_bounce.detected"
+  },
+  {
+    "index": 191,
+    "name": "inward_bounce_count",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "summary.inward_bounce.count"
+  },
+  {
+    "index": 192,
+    "name": "inward_bounce_total",
+    "source": "bank",
+    "category": "Self Transfers",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "summary.inward_bounce.total_amount"
+  },
+  {
+    "index": 193,
+    "name": "cash_deposit_detected",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if summary.cash_deposit.detected"
+  },
+  {
+    "index": 194,
+    "name": "cash_deposit_count",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "summary.cash_deposit.count"
+  },
+  {
+    "index": 195,
+    "name": "cash_deposit_total",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "summary.cash_deposit.total_amount"
+  },
+  {
+    "index": 196,
+    "name": "cheque_deposit_detected",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "low",
+    "formula": "1 if summary.cheque_deposit.detected"
+  },
+  {
+    "index": 197,
+    "name": "investment_income_detected",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "low",
+    "formula": "1 if summary.investment.detected"
+  },
+  {
+    "index": 198,
+    "name": "investment_count",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "summary.investment.count"
+  },
+  {
+    "index": 199,
+    "name": "investment_total",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "summary.investment.total_amount"
+  },
+  {
+    "index": 200,
+    "name": "tax_refund_detected",
+    "source": "bank",
+    "category": "Other Income",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "low",
+    "formula": "1 if summary.tax_refund.detected"
+  },
+  {
+    "index": 201,
+    "name": "bank_charges_total",
+    "source": "bank",
+    "category": "Bank Charges",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sum of all bank charge transactions from financial_discipline sample"
+  },
+  {
+    "index": 202,
+    "name": "amb_charges_count",
+    "source": "bank",
+    "category": "Bank Charges",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "count of AMB CHRG (Average Monthly Balance charges) events"
+  },
+  {
+    "index": 203,
+    "name": "bank_charges_months",
+    "source": "bank",
+    "category": "Bank Charges",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "distinct months with bank charges — AMB maintenance failures"
+  },
+  {
+    "index": 204,
+    "name": "collection_recovery_flag",
+    "source": "bank",
+    "category": "Bank Charges",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if hard_override_applied contains 'collection/recovery'"
+  },
+  {
+    "index": 205,
+    "name": "gst_charges_on_bank_fees",
+    "source": "bank",
+    "category": "Bank Charges",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "sum of GST_ON_CHARGES type bank fees"
+  },
+  {
+    "index": 206,
+    "name": "distinct_lender_count",
+    "source": "bank",
+    "category": "Lender Diversity",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "len(unique lenders across all loan/repayment categories)"
+  },
+  {
+    "index": 207,
+    "name": "major_lender_flag",
+    "source": "bank",
+    "category": "Lender Diversity",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "low",
+    "formula": "1 if any repayment lender_type == MAJOR_LENDER"
+  },
+  {
+    "index": 208,
+    "name": "small_nbfc_flag",
+    "source": "bank",
+    "category": "Lender Diversity",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if any lender_type == SMALL_NBFC"
+  },
+  {
+    "index": 209,
+    "name": "payday_lender_flag",
+    "source": "bank",
+    "category": "Lender Diversity",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if any lender_type == PAYDAY in repayments"
+  },
+  {
+    "index": 210,
+    "name": "repayment_lender_diversity_ratio",
+    "source": "bank",
+    "category": "Lender Diversity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "distinct_lenders_in_repayments / total_repayment_count"
+  },
+  {
+    "index": 211,
+    "name": "high_risk_lender_share",
+    "source": "bank",
+    "category": "Lender Diversity",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "(payday + small_nbfc repayments) / total_repayments"
+  },
+  {
+    "index": 212,
+    "name": "upi_credit_count",
+    "source": "bank",
+    "category": "Channel Mix",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "count of credit transactions via UPI"
+  },
+  {
+    "index": 213,
+    "name": "neft_credit_count",
+    "source": "bank",
+    "category": "Channel Mix",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count of credit transactions via NEFT"
+  },
+  {
+    "index": 214,
+    "name": "imps_credit_count",
+    "source": "bank",
+    "category": "Channel Mix",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count of credit transactions via IMPS"
+  },
+  {
+    "index": 215,
+    "name": "upi_debit_share",
+    "source": "bank",
+    "category": "Channel Mix",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "upi_debit_count / total_debit_count — digital payment habit"
+  },
+  {
+    "index": 216,
+    "name": "cash_txn_share",
+    "source": "bank",
+    "category": "Channel Mix",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "(cash_deposit + cash_withdrawal) / total transactions — cash reliance"
+  },
+  {
+    "index": 217,
+    "name": "unique_debit_counterparties",
+    "source": "bank",
+    "category": "Counterparty",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "distinct vendor_name values in debit transactions"
+  },
+  {
+    "index": 218,
+    "name": "repeat_debit_counterparty_rate",
+    "source": "bank",
+    "category": "Counterparty",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "transactions with repeat counterparty / total debits"
+  },
+  {
+    "index": 219,
+    "name": "top_counterparty_concentration",
+    "source": "bank",
+    "category": "Counterparty",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "top-1 counterparty amount / total_debits — concentration"
+  },
+  {
+    "index": 220,
+    "name": "unique_credit_counterparties",
+    "source": "bank",
+    "category": "Counterparty",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "distinct counterparties in credit transactions"
+  },
+  {
+    "index": 221,
+    "name": "statement_duration_days",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "Days between first and last transaction in statement"
+  },
+  {
+    "index": 222,
+    "name": "days_since_last_salary",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Days from latest salary date to report generation date"
+  },
+  {
+    "index": 223,
+    "name": "days_since_last_loan_repayment",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "Days from latest loan repayment to report date"
+  },
+  {
+    "index": 224,
+    "name": "salary_day_of_month_avg",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "avg day-of-month of salary credit (e.g., 25 = end-of-month payroll)"
+  },
+  {
+    "index": 225,
+    "name": "salary_day_std",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "std dev of salary day-of-month — timing consistency"
+  },
+  {
+    "index": 226,
+    "name": "days_since_latest_payday",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Days from latest payday loan to report date"
+  },
+  {
+    "index": 227,
+    "name": "weekend_debit_share",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count of debits on Sat/Sun / total debits"
+  },
+  {
+    "index": 228,
+    "name": "night_txn_share",
+    "source": "bank",
+    "category": "Temporal",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "debits between 22:00–06:00 / total debits — unusual hours"
+  },
+  {
+    "index": 229,
+    "name": "net_income_after_emi",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "monthly_income_avg - monthly_emi_obligation"
+  },
+  {
+    "index": 230,
+    "name": "disposable_income_ratio",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "net_income_after_emi / monthly_income_avg"
+  },
+  {
+    "index": 231,
+    "name": "total_liabilities_to_monthly_income",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "(total_debt + total_payday_debt) / monthly_income_avg"
+  },
+  {
+    "index": 232,
+    "name": "income_to_balance_ratio",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "monthly_income_avg / avg_eod_balance"
+  },
+  {
+    "index": 233,
+    "name": "payday_debt_to_salary_ratio",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "total_payday_debt / salary_total_amount"
+  },
+  {
+    "index": 234,
+    "name": "credit_utilization_proxy",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "total_loan_repayments / (salary_total + customer_payment_total)"
+  },
+  {
+    "index": 235,
+    "name": "expense_coverage_months",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "avg_eod / monthly_avg_spending — how many months balance covers expenses"
+  },
+  {
+    "index": 236,
+    "name": "income_stability_index",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "1 / (1 + salary_cv) — inverse salary volatility"
+  },
+  {
+    "index": 237,
+    "name": "overall_financial_health_score",
+    "source": "bank",
+    "category": "Composite Ratios",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Weighted avg: 0.3*discipline + 0.25*debt_svc + 0.25*savings + 0.2*reliability"
+  },
+  {
+    "index": 238,
+    "name": "high_foir_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if foir > 0.60"
+  },
+  {
+    "index": 239,
+    "name": "excessive_payday_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if payday_loan_count > 5 OR payday_lender_count > 3"
+  },
+  {
+    "index": 240,
+    "name": "zero_savings_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if monthly_investment_amount == 0"
+  },
+  {
+    "index": 241,
+    "name": "salary_ghost_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if salary_detected but payday disbursals > salary_credits"
+  },
+  {
+    "index": 242,
+    "name": "chronic_overdraft_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if days_negative_balance > 5"
+  },
+  {
+    "index": 243,
+    "name": "collection_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if collection_recovery_flag OR hard_override_applied_flag"
+  },
+  {
+    "index": 244,
+    "name": "multi_lender_stress_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if distinct_lender_count > 5"
+  },
+  {
+    "index": 245,
+    "name": "circular_high_risk_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if circular_risk_level == HIGH"
+  },
+  {
+    "index": 246,
+    "name": "irregular_income_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if salary_cv > 0.30"
+  },
+  {
+    "index": 247,
+    "name": "balance_drain_flag",
+    "source": "bank",
+    "category": "Risk Flags",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if balance_day1_to_day30_drop > 0.85 — balance drained by month end"
+  },
+  {
+    "index": 248,
+    "name": "salary_utilization_rate",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "total_debits_in_salary_month / salary_amount — how fast salary is consumed"
+  },
+  {
+    "index": 249,
+    "name": "payday_bridge_dependency",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "payday_loan_total / (payday_total + salary_total) — income from payday"
+  },
+  {
+    "index": 250,
+    "name": "net_monthly_surplus",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "mean(monthly net_cash_flow excluding payday_loan credits)"
+  },
+  {
+    "index": 251,
+    "name": "credit_quality_score",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "0.4*emi_success_rate + 0.3*(1-emi_bounce_rate) + 0.3*(1-returned_mandates/nach_total)"
+  },
+  {
+    "index": 252,
+    "name": "lender_risk_score",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "3*payday_lender_count + 2*small_nbfc_count + 1*generic_nbfc_count — weighted risk"
+  },
+  {
+    "index": 253,
+    "name": "income_source_diversity",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "Shannon entropy of credit sources (salary, customer, interest, other)"
+  },
+  {
+    "index": 254,
+    "name": "repayment_stress_ratio",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "total_repayments / total_credits_excl_payday — non-payday income going to repayment"
+  },
+  {
+    "index": 255,
+    "name": "cash_cycle_days",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "avg days from salary credit to near-zero balance"
+  },
+  {
+    "index": 256,
+    "name": "payday_escalation_trend",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Slope of payday loan amounts over time — increasing borrowing"
+  },
+  {
+    "index": 257,
+    "name": "emi_to_payday_ratio",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "high",
+    "formula": "monthly_emi / (monthly_emi + payday_monthly_avg) — formal vs informal debt"
+  },
+  {
+    "index": 258,
+    "name": "balance_recovery_speed",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "avg days to restore balance to >10% of salary post-low-balance event"
+  },
+  {
+    "index": 259,
+    "name": "salary_advance_count",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "count of lenders with 'SALARY' in narration AND detected as payday"
+  },
+  {
+    "index": 260,
+    "name": "early_salary_draw_flag",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "medium",
+    "formula": "1 if any payday loan within 5 days of salary credit date"
+  },
+  {
+    "index": 261,
+    "name": "debt_service_trend",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Slope of monthly loan repayments — increasing indicates growing debt load"
+  },
+  {
+    "index": 262,
+    "name": "inflow_concentration_ratio",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "medium",
+    "formula": "largest_single_credit_source / total_credits — dependency on one source"
+  },
+  {
+    "index": 263,
+    "name": "payday_loan_amount_growth",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "(last_payday_amount - first_payday_amount) / first_payday_amount"
+  },
+  {
+    "index": 264,
+    "name": "months_since_first_payday",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "integer",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "Months from first payday loan to statement end — duration of dependency"
+  },
+  {
+    "index": 265,
+    "name": "avg_lender_confidence",
+    "source": "bank",
+    "category": "Advanced Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "avg(loan_repayments.transactions[*].confidence) — detection confidence"
+  },
+  {
+    "index": 266,
+    "name": "total_transaction_count",
+    "source": "bank",
+    "category": "Meta / Contextual",
+    "dtype": "integer",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "count (top-level JSON field) = 1223 — total transactions parsed"
+  },
+  {
+    "index": 267,
+    "name": "statement_months",
+    "source": "bank",
+    "category": "Meta / Contextual",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "raw_metrics.statement_months — length of analysis window"
+  },
+  {
+    "index": 268,
+    "name": "avg_txn_per_day",
+    "source": "bank",
+    "category": "Meta / Contextual",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "low",
+    "formula": "total_transaction_count / statement_duration_days"
+  },
+  {
+    "index": 269,
+    "name": "data_completeness_score",
+    "source": "bank",
+    "category": "Meta / Contextual",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "medium",
+    "formula": "active_months / statement_months — fraction of months with data"
+  },
+  {
+    "index": 270,
+    "name": "account_age_proxy_months",
+    "source": "bank",
+    "category": "Meta / Contextual",
+    "dtype": "integer",
+    "direction": "↑Good",
+    "risk_tier": "low",
+    "formula": "months from oldest transaction to report date"
+  },
+  {
+    "index": 271,
+    "name": "discipline_band_very_high_risk",
+    "source": "bank",
+    "category": "Score Bands",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if financial_discipline band_code == VERY_HIGH_RISK"
+  },
+  {
+    "index": 272,
+    "name": "discipline_band_high_risk",
+    "source": "bank",
+    "category": "Score Bands",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if financial_discipline band_code == HIGH_RISK"
+  },
+  {
+    "index": 273,
+    "name": "savings_band_negligible",
+    "source": "bank",
+    "category": "Score Bands",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if propensity_to_save band_code == VERY_HIGH_RISK"
+  },
+  {
+    "index": 274,
+    "name": "debt_band_very_high_risk",
+    "source": "bank",
+    "category": "Score Bands",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if debt_service_capacity band_code == VERY_HIGH_RISK"
+  },
+  {
+    "index": 275,
+    "name": "recurring_band_very_high_risk",
+    "source": "bank",
+    "category": "Score Bands",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "1 if recurring_commitment band_code == VERY_HIGH_RISK"
+  },
+  {
+    "index": 276,
+    "name": "composite_risk_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "100 - (15*high_sev + 10*med_sev + 5*low_sev + 20*payday_flag + 10*collection_flag + 10*(1-emi_success) + 10*circular_high)"
+  },
+  {
+    "index": 277,
+    "name": "income_quality_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "0.4*salary_regularity + 0.3*(1-salary_cv) + 0.2*salary_confidence + 0.1*multi_employer"
+  },
+  {
+    "index": 278,
+    "name": "repayment_history_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "0.5*emi_success_rate + 0.3*nach_reliability_score/100 + 0.2*(1-bounce_frequency_per_month)"
+  },
+  {
+    "index": 279,
+    "name": "spending_discipline_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "0.4*(1-spending_to_income_ratio) + 0.3*(1-cash_withdrawal_to_income_ratio) + 0.3*(1-payday_bridge_dependency)"
+  },
+  {
+    "index": 280,
+    "name": "liquidity_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "0.4*min_to_avg_balance_ratio + 0.4*balance_buffer_months_income + 0.2*(1-negative_balance_day_pct)"
+  },
+  {
+    "index": 281,
+    "name": "debt_burden_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "100*(1 - min(1, foir)) — higher means lighter debt"
+  },
+  {
+    "index": 282,
+    "name": "financial_resilience_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "0.3*savings_rate_score + 0.3*emergency_fund_months + 0.2*balance_trend + 0.2*net_surplus"
+  },
+  {
+    "index": 283,
+    "name": "fraud_risk_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "100*(total_fraud_severity / 30) — normalised fraud severity"
+  },
+  {
+    "index": 284,
+    "name": "circular_transaction_risk_score",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "min(100, 10*clusters + 5*structuring_patterns + outflow_ratio*10)"
+  },
+  {
+    "index": 285,
+    "name": "overall_creditworthiness_index",
+    "source": "bank",
+    "category": "Composite Scores",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Weighted: 0.25*repayment + 0.20*income_quality + 0.20*debt_burden + 0.15*liquidity + 0.10*spending_discipline + 0.10*financial_resilience"
+  },
+  {
+    "index": 286,
+    "name": "payday_count_x_lender_count",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "payday_loan_count * payday_loan_lender_count — severity amplifier"
+  },
+  {
+    "index": 287,
+    "name": "foir_x_discipline_score",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "high",
+    "formula": "foir * (100 - financial_discipline_score) — stressed FOIR"
+  },
+  {
+    "index": 288,
+    "name": "emi_bounce_x_payday_flag",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "emi_bounce_rate * payday_loan_detected — double stress signal"
+  },
+  {
+    "index": 289,
+    "name": "balance_cv_x_payday_flag",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "balance_cv * payday_loan_detected — volatile balance + payday"
+  },
+  {
+    "index": 290,
+    "name": "salary_cv_x_foir",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "salary_cv * foir — unstable income under high obligation"
+  },
+  {
+    "index": 291,
+    "name": "circular_flag_x_payday_flag",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "binary",
+    "direction": "Binary",
+    "risk_tier": "high",
+    "formula": "circular_txn_detected AND payday_loan_detected — dual risk"
+  },
+  {
+    "index": 292,
+    "name": "collection_flag_x_discipline_score",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "collection_flag * (100 - financial_discipline_score)"
+  },
+  {
+    "index": 293,
+    "name": "savings_x_emi_success",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "savings_rate * emi_success_rate — double positive signal"
+  },
+  {
+    "index": 294,
+    "name": "income_growth_x_balance_trend",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "last_3m_vs_prev_3m_credit_ratio * balance_trend_slope_pct"
+  },
+  {
+    "index": 295,
+    "name": "payday_to_salary_x_lender_count",
+    "source": "bank",
+    "category": "Interaction Features",
+    "dtype": "float",
+    "direction": "↓Good",
+    "risk_tier": "high",
+    "formula": "payday_loan_to_salary_ratio * payday_loan_lender_count"
+  },
+  {
+    "index": 296,
+    "name": "monthly_credit_skewness",
+    "source": "bank",
+    "category": "Statistical Features",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "Skewness of monthly_credits distribution — income spike detection"
+  },
+  {
+    "index": 297,
+    "name": "monthly_debit_skewness",
+    "source": "bank",
+    "category": "Statistical Features",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "Skewness of monthly_debits distribution"
+  },
+  {
+    "index": 298,
+    "name": "balance_percentile_25",
+    "source": "bank",
+    "category": "Statistical Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "25th percentile of daily EOD balances — floor balance measure"
+  },
+  {
+    "index": 299,
+    "name": "transaction_amount_entropy",
+    "source": "bank",
+    "category": "Statistical Features",
+    "dtype": "float",
+    "direction": "Neutral",
+    "risk_tier": "medium",
+    "formula": "Shannon entropy of debit transaction amounts (binned) — spending diversity"
+  },
+  {
+    "index": 300,
+    "name": "salary_percentile_rank",
+    "source": "bank",
+    "category": "Statistical Features",
+    "dtype": "float",
+    "direction": "↑Good",
+    "risk_tier": "high",
+    "formula": "Estimated percentile of avg_salary vs population benchmark"
+  },
+  {
+    "index": 301,
+    "name": "total_accounts",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total number of credit accounts (all time)"
+  },
+  {
+    "index": 302,
+    "name": "active_accounts",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of currently active accounts"
+  },
+  {
+    "index": 303,
+    "name": "closed_accounts",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of closed accounts"
+  },
+  {
+    "index": 304,
+    "name": "total_credit_cards",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total number of credit card accounts"
+  },
+  {
+    "index": 305,
+    "name": "total_loan_accounts",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total number of loan accounts (non-card)"
+  },
+  {
+    "index": 306,
+    "name": "secured_accounts_count",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of secured loan accounts"
+  },
+  {
+    "index": 307,
+    "name": "unsecured_accounts_count",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of unsecured loan accounts"
+  },
+  {
+    "index": 308,
+    "name": "total_active_secured_accounts",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Active secured accounts count"
+  },
+  {
+    "index": 309,
+    "name": "total_active_unsecured_accounts",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Active unsecured accounts count"
+  },
+  {
+    "index": 310,
+    "name": "oldest_account_age_months",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Age of oldest trade line in months"
+  },
+  {
+    "index": 311,
+    "name": "newest_account_age_months",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Age of newest trade line in months"
+  },
+  {
+    "index": 312,
+    "name": "avg_account_age_months",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average age of all accounts in months"
+  },
+  {
+    "index": 313,
+    "name": "avg_active_account_age_months",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average age of active accounts in months"
+  },
+  {
+    "index": 314,
+    "name": "credit_history_length_months",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total credit history length in months"
+  },
+  {
+    "index": 315,
+    "name": "num_accounts_opened_last_3m",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts opened in last 3 months"
+  },
+  {
+    "index": 316,
+    "name": "num_accounts_opened_last_6m",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts opened in last 6 months"
+  },
+  {
+    "index": 317,
+    "name": "num_accounts_opened_last_12m",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts opened in last 12 months"
+  },
+  {
+    "index": 318,
+    "name": "num_accounts_opened_last_24m",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts opened in last 24 months"
+  },
+  {
+    "index": 319,
+    "name": "num_accounts_closed_last_12m",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts closed in last 12 months"
+  },
+  {
+    "index": 320,
+    "name": "months_since_last_account_opened",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since most recently opened account"
+  },
+  {
+    "index": 321,
+    "name": "months_since_last_account_closed",
+    "source": "bureau",
+    "category": "Trade Line Summary",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since most recently closed account"
+  },
+  {
+    "index": 322,
+    "name": "num_home_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of home loan accounts"
+  },
+  {
+    "index": 323,
+    "name": "num_auto_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of auto/vehicle loan accounts"
+  },
+  {
+    "index": 324,
+    "name": "num_personal_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of personal loan accounts"
+  },
+  {
+    "index": 325,
+    "name": "num_education_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of education loan accounts"
+  },
+  {
+    "index": 326,
+    "name": "num_business_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of business loan accounts"
+  },
+  {
+    "index": 327,
+    "name": "num_gold_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of gold loan accounts"
+  },
+  {
+    "index": 328,
+    "name": "num_consumer_durable_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of consumer durable loan accounts"
+  },
+  {
+    "index": 329,
+    "name": "num_two_wheeler_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of two-wheeler loan accounts"
+  },
+  {
+    "index": 330,
+    "name": "num_agri_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of agriculture loan accounts"
+  },
+  {
+    "index": 331,
+    "name": "num_overdraft_accounts",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of overdraft accounts"
+  },
+  {
+    "index": 332,
+    "name": "num_credit_line_accounts",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of credit line / cash credit accounts"
+  },
+  {
+    "index": 333,
+    "name": "num_lap_accounts",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of loan-against-property accounts"
+  },
+  {
+    "index": 334,
+    "name": "num_microfinance_loans",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of microfinance loan accounts"
+  },
+  {
+    "index": 335,
+    "name": "num_bnpl_accounts",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of Buy-Now-Pay-Later accounts"
+  },
+  {
+    "index": 336,
+    "name": "product_diversity_index",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of distinct loan product types held"
+  },
+  {
+    "index": 337,
+    "name": "pct_secured_of_total",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage of secured accounts of total accounts"
+  },
+  {
+    "index": 338,
+    "name": "pct_unsecured_of_total",
+    "source": "bureau",
+    "category": "Product Mix",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage of unsecured accounts of total"
+  },
+  {
+    "index": 339,
+    "name": "total_outstanding_balance",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of outstanding balance across all accounts"
+  },
+  {
+    "index": 340,
+    "name": "total_sanctioned_amount",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of sanctioned/original loan amounts"
+  },
+  {
+    "index": 341,
+    "name": "total_disbursed_amount",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of disbursed loan amounts"
+  },
+  {
+    "index": 342,
+    "name": "total_current_balance_secured",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Outstanding balance on secured accounts"
+  },
+  {
+    "index": 343,
+    "name": "total_current_balance_unsecured",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Outstanding balance on unsecured accounts"
+  },
+  {
+    "index": 344,
+    "name": "total_credit_limit",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of credit limits across revolving accounts"
+  },
+  {
+    "index": 345,
+    "name": "total_credit_card_limit",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of credit card limits"
+  },
+  {
+    "index": 346,
+    "name": "total_credit_card_balance",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of outstanding credit card balances"
+  },
+  {
+    "index": 347,
+    "name": "avg_balance_per_account",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average outstanding balance per account"
+  },
+  {
+    "index": 348,
+    "name": "max_balance_single_account",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Highest outstanding balance on a single account"
+  },
+  {
+    "index": 349,
+    "name": "min_balance_single_account",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Lowest outstanding balance on a single account"
+  },
+  {
+    "index": 350,
+    "name": "total_high_credit_amount",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of highest credit/balance ever recorded"
+  },
+  {
+    "index": 351,
+    "name": "total_written_off_amount",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total amount written off across accounts"
+  },
+  {
+    "index": 352,
+    "name": "total_settled_amount",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total amount settled across accounts"
+  },
+  {
+    "index": 353,
+    "name": "total_overdue_amount",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total current overdue amount across accounts"
+  },
+  {
+    "index": 354,
+    "name": "num_accounts_with_overdue",
+    "source": "bureau",
+    "category": "Balance & Exposure",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts currently overdue"
+  },
+  {
+    "index": 355,
+    "name": "overall_credit_utilization_ratio",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total balance / total credit limit"
+  },
+  {
+    "index": 356,
+    "name": "credit_card_utilization_ratio",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Credit card balance / credit card limit"
+  },
+  {
+    "index": 357,
+    "name": "revolving_utilization_ratio",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Revolving balance / revolving limit"
+  },
+  {
+    "index": 358,
+    "name": "max_utilization_single_card",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Highest utilization ratio on any single card"
+  },
+  {
+    "index": 359,
+    "name": "min_utilization_single_card",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Lowest utilization ratio on any single card"
+  },
+  {
+    "index": 360,
+    "name": "avg_utilization_last_3m",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average utilization ratio over last 3 months"
+  },
+  {
+    "index": 361,
+    "name": "avg_utilization_last_6m",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average utilization ratio over last 6 months"
+  },
+  {
+    "index": 362,
+    "name": "avg_utilization_last_12m",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average utilization ratio over last 12 months"
+  },
+  {
+    "index": 363,
+    "name": "utilization_trend_3m_vs_6m",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Change in utilization: last 3m vs prior 6m"
+  },
+  {
+    "index": 364,
+    "name": "num_cards_over_80pct_utilization",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of cards with utilization > 80%"
+  },
+  {
+    "index": 365,
+    "name": "num_cards_over_50pct_utilization",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of cards with utilization > 50%"
+  },
+  {
+    "index": 366,
+    "name": "num_cards_fully_utilized",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of cards at or near 100% utilization"
+  },
+  {
+    "index": 367,
+    "name": "num_cards_zero_balance",
+    "source": "bureau",
+    "category": "Utilization",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of cards with zero balance"
+  },
+  {
+    "index": 368,
+    "name": "num_payments_on_time",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of on-time payments across all accounts"
+  },
+  {
+    "index": 369,
+    "name": "num_payments_late",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of late payments across all accounts"
+  },
+  {
+    "index": 370,
+    "name": "pct_payments_on_time",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage of payments made on time"
+  },
+  {
+    "index": 371,
+    "name": "num_times_30dpd",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of times an account was 30 days past due"
+  },
+  {
+    "index": 372,
+    "name": "num_times_60dpd",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of times an account was 60 days past due"
+  },
+  {
+    "index": 373,
+    "name": "num_times_90dpd",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of times an account was 90 days past due"
+  },
+  {
+    "index": 374,
+    "name": "num_times_90plus_dpd_last_6m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of 90+ DPD occurrences in last 6 months"
+  },
+  {
+    "index": 375,
+    "name": "num_times_90plus_dpd_last_12m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of 90+ DPD occurrences in last 12 months"
+  },
+  {
+    "index": 376,
+    "name": "num_times_90plus_dpd_last_24m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of 90+ DPD occurrences in last 24 months"
+  },
+  {
+    "index": 377,
+    "name": "worst_dpd_ever",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Worst (highest) days-past-due ever recorded"
+  },
+  {
+    "index": 378,
+    "name": "worst_dpd_last_6m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Worst days-past-due in last 6 months"
+  },
+  {
+    "index": 379,
+    "name": "worst_dpd_last_12m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Worst days-past-due in last 12 months"
+  },
+  {
+    "index": 380,
+    "name": "worst_dpd_last_24m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Worst days-past-due in last 24 months"
+  },
+  {
+    "index": 381,
+    "name": "current_dpd_status",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Current days-past-due across active accounts"
+  },
+  {
+    "index": 382,
+    "name": "num_accounts_currently_delinquent",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts currently delinquent"
+  },
+  {
+    "index": 383,
+    "name": "num_accounts_ever_delinquent",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts ever delinquent"
+  },
+  {
+    "index": 384,
+    "name": "months_since_last_delinquency",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since most recent delinquency"
+  },
+  {
+    "index": 385,
+    "name": "months_since_last_30dpd",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since last 30+ DPD event"
+  },
+  {
+    "index": 386,
+    "name": "months_since_last_90dpd",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since last 90+ DPD event"
+  },
+  {
+    "index": 387,
+    "name": "longest_delinquency_streak_months",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Longest consecutive delinquency streak in months"
+  },
+  {
+    "index": 388,
+    "name": "num_delinquency_free_months_last_12m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of clean-payment months in last 12 months"
+  },
+  {
+    "index": 389,
+    "name": "num_delinquency_free_months_last_24m",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of clean-payment months in last 24 months"
+  },
+  {
+    "index": 390,
+    "name": "payment_history_length_months",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of months of payment history available"
+  },
+  {
+    "index": 391,
+    "name": "consecutive_ontime_payments_current",
+    "source": "bureau",
+    "category": "Payment History",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Current streak of consecutive on-time payments"
+  },
+  {
+    "index": 392,
+    "name": "num_written_off_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts written off"
+  },
+  {
+    "index": 393,
+    "name": "num_settled_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts settled for less than owed"
+  },
+  {
+    "index": 394,
+    "name": "num_charge_off_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of charged-off accounts"
+  },
+  {
+    "index": 395,
+    "name": "num_defaults",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total number of default flags on file"
+  },
+  {
+    "index": 396,
+    "name": "num_suit_filed_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts with legal suit filed"
+  },
+  {
+    "index": 397,
+    "name": "num_willful_default_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts flagged as willful default"
+  },
+  {
+    "index": 398,
+    "name": "num_restructured_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of restructured/rescheduled accounts"
+  },
+  {
+    "index": 399,
+    "name": "num_accounts_in_collections",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts sent to collections"
+  },
+  {
+    "index": 400,
+    "name": "num_repossession_accounts",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts with asset repossession"
+  },
+  {
+    "index": 401,
+    "name": "months_since_last_writeoff",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since most recent write-off"
+  },
+  {
+    "index": 402,
+    "name": "months_since_last_settlement",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since most recent settlement"
+  },
+  {
+    "index": 403,
+    "name": "has_bankruptcy_flag",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag indicating any bankruptcy record"
+  },
+  {
+    "index": 404,
+    "name": "num_bankruptcies",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of bankruptcy filings on record"
+  },
+  {
+    "index": 405,
+    "name": "months_since_bankruptcy",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since bankruptcy filing/discharge"
+  },
+  {
+    "index": 406,
+    "name": "num_disputes_filed",
+    "source": "bureau",
+    "category": "Derogatory Records",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of disputes filed by consumer on tradelines"
+  },
+  {
+    "index": 407,
+    "name": "total_inquiries_all_time",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total number of hard inquiries all-time"
+  },
+  {
+    "index": 408,
+    "name": "num_inquiries_last_30d",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of inquiries in last 30 days"
+  },
+  {
+    "index": 409,
+    "name": "num_inquiries_last_3m",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of inquiries in last 3 months"
+  },
+  {
+    "index": 410,
+    "name": "num_inquiries_last_6m",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of inquiries in last 6 months"
+  },
+  {
+    "index": 411,
+    "name": "num_inquiries_last_12m",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of inquiries in last 12 months"
+  },
+  {
+    "index": 412,
+    "name": "num_inquiries_last_24m",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of inquiries in last 24 months"
+  },
+  {
+    "index": 413,
+    "name": "num_cc_inquiries_last_6m",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of credit card related inquiries in last 6 months"
+  },
+  {
+    "index": 414,
+    "name": "num_loan_inquiries_last_6m",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of loan related inquiries in last 6 months"
+  },
+  {
+    "index": 415,
+    "name": "months_since_last_inquiry",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since the most recent hard inquiry"
+  },
+  {
+    "index": 416,
+    "name": "inquiry_to_account_ratio",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Ratio of inquiries to accounts opened (approval rate proxy)"
+  },
+  {
+    "index": 417,
+    "name": "num_unique_lenders_inquired",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of unique lenders that made inquiries"
+  },
+  {
+    "index": 418,
+    "name": "num_self_inquiries",
+    "source": "bureau",
+    "category": "Inquiries",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of soft/self-initiated inquiries"
+  },
+  {
+    "index": 419,
+    "name": "total_monthly_emi_outflow",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of monthly EMI obligations across accounts"
+  },
+  {
+    "index": 420,
+    "name": "total_active_loan_emi",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of EMI for currently active loans"
+  },
+  {
+    "index": 421,
+    "name": "emi_to_income_ratio",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total EMI divided by declared/estimated income"
+  },
+  {
+    "index": 422,
+    "name": "foir_bureau",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Fixed Obligation to Income Ratio"
+  },
+  {
+    "index": 423,
+    "name": "num_active_emis",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of active EMI obligations"
+  },
+  {
+    "index": 424,
+    "name": "avg_emi_amount",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average EMI amount across active loans"
+  },
+  {
+    "index": 425,
+    "name": "max_single_emi_amount",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Largest single EMI obligation"
+  },
+  {
+    "index": 426,
+    "name": "remaining_tenure_months_avg",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average remaining tenure across active loans in months"
+  },
+  {
+    "index": 427,
+    "name": "total_remaining_principal",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Sum of remaining principal across active loans"
+  },
+  {
+    "index": 428,
+    "name": "weighted_avg_interest_rate",
+    "source": "bureau",
+    "category": "EMI & Obligations",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Weighted average interest rate across loans"
+  },
+  {
+    "index": 429,
+    "name": "bureau_score",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Primary bureau credit score (e.g., CIBIL/Equifax/Experian)"
+  },
+  {
+    "index": 430,
+    "name": "bureau_score_band",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "categorical",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Categorical risk band derived from score"
+  },
+  {
+    "index": 431,
+    "name": "score_trend_3m",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Change in bureau score over last 3 months"
+  },
+  {
+    "index": 432,
+    "name": "score_trend_6m",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Change in bureau score over last 6 months"
+  },
+  {
+    "index": 433,
+    "name": "score_trend_12m",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Change in bureau score over last 12 months"
+  },
+  {
+    "index": 434,
+    "name": "num_score_pulls_last_12m",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of times score was pulled in last 12 months"
+  },
+  {
+    "index": 435,
+    "name": "risk_index",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Proprietary composite risk index score"
+  },
+  {
+    "index": 436,
+    "name": "probability_of_default_model_score",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Model-estimated probability of default"
+  },
+  {
+    "index": 437,
+    "name": "vintage_score",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Bureau vintage/behaviour score if available"
+  },
+  {
+    "index": 438,
+    "name": "commercial_bureau_score",
+    "source": "bureau",
+    "category": "Score & Risk Segment",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Business/commercial bureau score (for self-employed/business)"
+  },
+  {
+    "index": 439,
+    "name": "new_accounts_velocity_3m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Rate of new account opening in last 3 months"
+  },
+  {
+    "index": 440,
+    "name": "balance_growth_rate_3m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage change in total balance over 3 months"
+  },
+  {
+    "index": 441,
+    "name": "balance_growth_rate_6m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage change in total balance over 6 months"
+  },
+  {
+    "index": 442,
+    "name": "balance_growth_rate_12m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage change in total balance over 12 months"
+  },
+  {
+    "index": 443,
+    "name": "num_active_accounts_3m_ago",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of active accounts as of 3 months ago"
+  },
+  {
+    "index": 444,
+    "name": "num_active_accounts_6m_ago",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of active accounts as of 6 months ago"
+  },
+  {
+    "index": 445,
+    "name": "num_active_accounts_12m_ago",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of active accounts as of 12 months ago"
+  },
+  {
+    "index": 446,
+    "name": "credit_limit_growth_rate_12m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Percentage change in total credit limit over 12 months"
+  },
+  {
+    "index": 447,
+    "name": "num_new_cc_last_12m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of new credit cards opened in last 12 months"
+  },
+  {
+    "index": 448,
+    "name": "num_new_loans_last_12m",
+    "source": "bureau",
+    "category": "Time-Windowed Aggregates",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of new loans opened in last 12 months"
+  },
+  {
+    "index": 449,
+    "name": "num_guarantor_accounts",
+    "source": "bureau",
+    "category": "Guarantor & Joint Accounts",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts where applicant is guarantor"
+  },
+  {
+    "index": 450,
+    "name": "num_joint_accounts",
+    "source": "bureau",
+    "category": "Guarantor & Joint Accounts",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of joint/co-applicant accounts"
+  },
+  {
+    "index": 451,
+    "name": "num_accounts_as_primary_borrower",
+    "source": "bureau",
+    "category": "Guarantor & Joint Accounts",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts where applicant is primary borrower"
+  },
+  {
+    "index": 452,
+    "name": "num_accounts_as_coapplicant",
+    "source": "bureau",
+    "category": "Guarantor & Joint Accounts",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts where applicant is co-applicant"
+  },
+  {
+    "index": 453,
+    "name": "guarantor_default_flag",
+    "source": "bureau",
+    "category": "Guarantor & Joint Accounts",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag if any guaranteed account defaulted"
+  },
+  {
+    "index": 454,
+    "name": "num_addresses_on_file",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of distinct addresses reported to bureau"
+  },
+  {
+    "index": 455,
+    "name": "num_phone_numbers_on_file",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of distinct phone numbers reported"
+  },
+  {
+    "index": 456,
+    "name": "num_employers_reported",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of distinct employers reported across accounts"
+  },
+  {
+    "index": 457,
+    "name": "address_stability_months",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since current address was first reported"
+  },
+  {
+    "index": 458,
+    "name": "num_pan_linked_accounts",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts linked to applicant's PAN/ID"
+  },
+  {
+    "index": 459,
+    "name": "identity_mismatch_flag",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for identity attribute mismatches across tradelines"
+  },
+  {
+    "index": 460,
+    "name": "num_lenders_reporting",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of unique lender/institution codes reporting data"
+  },
+  {
+    "index": 461,
+    "name": "num_bureau_members_reporting",
+    "source": "bureau",
+    "category": "Identity & Demographic Linked",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of distinct bureau member institutions reporting"
+  },
+  {
+    "index": 462,
+    "name": "is_thin_file",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for thin credit file (very few tradelines)"
+  },
+  {
+    "index": 463,
+    "name": "is_new_to_credit",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for applicant with no prior credit history"
+  },
+  {
+    "index": 464,
+    "name": "has_active_overdraft",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for currently active overdraft facility"
+  },
+  {
+    "index": 465,
+    "name": "has_revolving_credit",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for having any revolving credit product"
+  },
+  {
+    "index": 466,
+    "name": "has_only_secured_credit",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for holding only secured credit products"
+  },
+  {
+    "index": 467,
+    "name": "has_only_unsecured_credit",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for holding only unsecured credit products"
+  },
+  {
+    "index": 468,
+    "name": "recent_credit_seeking_behavior_flag",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for high inquiry velocity indicating credit seeking"
+  },
+  {
+    "index": 469,
+    "name": "overleveraged_flag",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for high overall utilization/DTI combination"
+  },
+  {
+    "index": 470,
+    "name": "credit_mix_score",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Score representing diversity/health of credit mix"
+  },
+  {
+    "index": 471,
+    "name": "dormant_account_flag",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Flag for accounts with no activity in 12+ months"
+  },
+  {
+    "index": 472,
+    "name": "num_dormant_accounts",
+    "source": "bureau",
+    "category": "Behavioral Flags",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Count of dormant accounts (no activity 12+ months)"
+  },
+  {
+    "index": 473,
+    "name": "debt_to_income_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total debt divided by declared income"
+  },
+  {
+    "index": 474,
+    "name": "debt_to_limit_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total balance divided by total available limit"
+  },
+  {
+    "index": 475,
+    "name": "active_to_total_account_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Active accounts divided by total accounts"
+  },
+  {
+    "index": 476,
+    "name": "delinquent_to_active_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Delinquent accounts divided by active accounts"
+  },
+  {
+    "index": 477,
+    "name": "secured_to_unsecured_balance_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Secured balance divided by unsecured balance"
+  },
+  {
+    "index": 478,
+    "name": "avg_account_balance_to_limit_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Average of per-account balance-to-limit ratios"
+  },
+  {
+    "index": 479,
+    "name": "inquiry_density_score",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Inquiries normalized by credit history length"
+  },
+  {
+    "index": 480,
+    "name": "new_credit_dependency_ratio",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "New accounts (12m) divided by total accounts"
+  },
+  {
+    "index": 481,
+    "name": "payment_consistency_score",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Composite score of payment regularity over time"
+  },
+  {
+    "index": 482,
+    "name": "exposure_concentration_index",
+    "source": "bureau",
+    "category": "Derived Ratios",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Herfindahl-style index of balance concentration across lenders"
+  },
+  {
+    "index": 483,
+    "name": "vintage_month_on_book",
+    "source": "bureau",
+    "category": "Vintage & Cohort",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since account/relationship inception (MOB)"
+  },
+  {
+    "index": 484,
+    "name": "cohort_default_rate",
+    "source": "bureau",
+    "category": "Vintage & Cohort",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Historical default rate of applicant's acquisition cohort"
+  },
+  {
+    "index": 485,
+    "name": "seasoning_index",
+    "source": "bureau",
+    "category": "Vintage & Cohort",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Index reflecting how seasoned the credit file is overall"
+  },
+  {
+    "index": 486,
+    "name": "num_renewed_accounts",
+    "source": "bureau",
+    "category": "Vintage & Cohort",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts renewed/rolled over"
+  },
+  {
+    "index": 487,
+    "name": "num_top_up_loans",
+    "source": "bureau",
+    "category": "Vintage & Cohort",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of top-up loans taken on existing accounts"
+  },
+  {
+    "index": 488,
+    "name": "account_reactivation_count",
+    "source": "bureau",
+    "category": "Vintage & Cohort",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of times a closed account was reactivated"
+  },
+  {
+    "index": 489,
+    "name": "report_pull_date",
+    "source": "bureau",
+    "category": "Report Metadata",
+    "dtype": "date",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Date the bureau report was pulled"
+  },
+  {
+    "index": 490,
+    "name": "report_freshness_days",
+    "source": "bureau",
+    "category": "Report Metadata",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Days between report generation and pull date"
+  },
+  {
+    "index": 491,
+    "name": "num_tradelines_reported",
+    "source": "bureau",
+    "category": "Report Metadata",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total number of tradelines present on the report"
+  },
+  {
+    "index": 492,
+    "name": "num_data_furnishers",
+    "source": "bureau",
+    "category": "Report Metadata",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of distinct data furnishers on the report"
+  },
+  {
+    "index": 493,
+    "name": "file_completeness_score",
+    "source": "bureau",
+    "category": "Report Metadata",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Score reflecting completeness of bureau data fields"
+  },
+  {
+    "index": 494,
+    "name": "num_frozen_accounts",
+    "source": "bureau",
+    "category": "Report Metadata",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts under credit freeze/lock"
+  },
+  {
+    "index": 495,
+    "name": "num_accounts_sent_to_recovery_agent",
+    "source": "bureau",
+    "category": "Collections & Recovery",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts assigned to a recovery agent"
+  },
+  {
+    "index": 496,
+    "name": "total_amount_recovered",
+    "source": "bureau",
+    "category": "Collections & Recovery",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Total amount recovered post-default"
+  },
+  {
+    "index": 497,
+    "name": "num_partial_settlements",
+    "source": "bureau",
+    "category": "Collections & Recovery",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts settled for a partial amount"
+  },
+  {
+    "index": 498,
+    "name": "recovery_rate",
+    "source": "bureau",
+    "category": "Collections & Recovery",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Amount recovered divided by amount defaulted"
+  },
+  {
+    "index": 499,
+    "name": "months_since_last_recovery_action",
+    "source": "bureau",
+    "category": "Collections & Recovery",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Months since last recovery/collections action"
+  },
+  {
+    "index": 500,
+    "name": "num_ncr_flagged_accounts",
+    "source": "bureau",
+    "category": "Collections & Recovery",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of accounts flagged non-cooperative/non-contactable"
+  },
+  {
+    "index": 501,
+    "name": "score_variance_across_bureaus",
+    "source": "bureau",
+    "category": "Cross-Bureau Consistency",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Variance of score across multiple bureau pulls"
+  },
+  {
+    "index": 502,
+    "name": "account_count_mismatch_across_bureaus",
+    "source": "bureau",
+    "category": "Cross-Bureau Consistency",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Difference in reported account count across bureaus"
+  },
+  {
+    "index": 503,
+    "name": "balance_mismatch_across_bureaus",
+    "source": "bureau",
+    "category": "Cross-Bureau Consistency",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Difference in reported balance across bureaus"
+  },
+  {
+    "index": 504,
+    "name": "num_bureaus_pulled",
+    "source": "bureau",
+    "category": "Cross-Bureau Consistency",
+    "dtype": "float",
+    "direction": null,
+    "risk_tier": "medium",
+    "formula": "Number of distinct bureaus queried for applicant"
+  }
+]

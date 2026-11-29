@@ -1,0 +1,86 @@
+{
+  "htmlUrl": "https://example.com/cibil-report.html",
+  "message": "the verification provider Report generated successfully",
+  "cibilData": {
+    "GetCustomerAssetsResponse": {
+      "ResponseStatus": "Success",
+      "GetCustomerAssetsSuccess": {
+        "Asset": {
+          "Type": "SingleCreditReport",
+          "TrueLinkCreditReport": {
+            "FraudIndicator": false,
+            "ReferenceKey": "11918046779",
+            "Borrower": {
+              "Gender": "Male",
+              "Birth": {
+                "BirthDate": { "day": "15", "month": "08", "year": "1990" }
+              },
+              "BorrowerName": {
+                "Name": { "Forename": "RAVI", "Surname": "KUMAR" }
+              },
+              "CreditScore": {
+                "riskScore": "752",
+                "scoreName": "CIBILTransUnionScore3",
+                "CreditScoreFactor": [
+                  {
+                    "bureauCode": "03",
+                    "FactorText": [
+                      "factor: timely payments",
+                      "explain: make payments on time"
+                    ]
+                  }
+                ]
+              },
+              "EmailAddress": [{ "Email": "ravi@example.com" }],
+              "BorrowerTelephone": [
+                { "PhoneNumber": { "Number": "9876543210" } }
+              ],
+              "BorrowerAddress": [
+                {
+                  "dateReported": "2026-06-10+05:30",
+                  "CreditAddress": {
+                    "StreetAddress": "123 Sample Street",
+                    "Region": "27",
+                    "PostalCode": "400001"
+                  }
+                }
+              ],
+              "IdentifierPartition": {
+                "Identifier": [
+                  {
+                    "ID": { "Id": "AAAAA9999A", "IdentifierName": "TaxId" }
+                  }
+                ]
+              }
+            },
+            "TradeLinePartition": [
+              {
+                "Tradeline": {
+                  "AccountType": { "symbol": "69" },
+                  "AccountCondition": { "symbol": "A", "description": "Active" },
+                  "creditorName": "SAMPLE NBFC",
+                  "currentBalance": "4500",
+                  "highCreditAmount": "10000",
+                  "amountPastDue": "0",
+                  "dateOpened": "2026-01-15+05:30",
+                  "daysPastDue": "0"
+                }
+              }
+            ],
+            "InquiryPartition": [
+              {
+                "Inquiry": {
+                  "subscriberName": "HDFC BANK",
+                  "inquiryDate": "2026-10-25+05:30",
+                  "amount": "100000",
+                  "inquiryType": "01",
+                  "enqControlNum": "11885058856"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

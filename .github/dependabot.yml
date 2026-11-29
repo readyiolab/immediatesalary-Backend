@@ -1,0 +1,53 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - security
+    groups:
+      production-patches:
+        dependency-type: production
+        update-types:
+          - patch
+          - minor
+    # Majors need deliberate app changes — do not auto-open noisy failing PRs
+    ignore:
+      - dependency-name: express
+        update-types: ["version-update:semver-major"]
+      - dependency-name: helmet
+        update-types: ["version-update:semver-major"]
+      - dependency-name: ioredis
+        update-types: ["version-update:semver-major"]
+      - dependency-name: twilio
+        update-types: ["version-update:semver-major"]
+      - dependency-name: jest
+        update-types: ["version-update:semver-major"]
+      - dependency-name: aws-sdk
+        update-types: ["version-update:semver-major"]
+      - dependency-name: xlsx
+      - dependency-name: multer
+        update-types: ["version-update:semver-major"]
+      - dependency-name: nodemailer
+        update-types: ["version-update:semver-major"]
+      - dependency-name: puppeteer
+        update-types: ["version-update:semver-major"]
+      - dependency-name: zod
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - ci
+    ignore:
+      # Keep Actions majors deliberate (checkout/setup-node v5 already in use)
+      - dependency-name: "actions/*"
+        update-types: ["version-update:semver-major"]

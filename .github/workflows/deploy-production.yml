@@ -1,0 +1,75 @@
+name: Deploy Immediate Salary Backend Production
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+concurrency:
+  group: backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Immediate Salary backend to production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to EC2
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+        run: |
+          eval $(ssh-agent -s)
+          echo "$PROD_SSH_KEY" | tr -d '\r' | ssh-add -
+          ssh -o StrictHostKeyChecking=no -o ConnectTimeout=60 "$PROD_USER@$PROD_HOST" bash << 'EOF'
+            set -e
+
+            APP_DIR="/var/www/ImmediateSalary/ImmediateSalary-Backend"
+
+            echo "======================================"
+            echo "Starting Immediate Salary backend deployment"
+            echo "======================================"
+
+            cd "$APP_DIR"
+
+            echo "Current commit:"
+            git rev-parse --short HEAD
+
+            echo "Fetching latest main..."
+            git fetch origin main
+
+            echo "Updating production code..."
+            git reset --hard origin/main
+
+            echo "Deployed commit:"
+            git rev-parse --short HEAD
+
+            echo "Installing production dependencies..."
+            npm run ci:prod
+
+            echo "Running database migrations..."
+            npm run prod:migrate
+
+            echo "Verifying cache..."
+            npm run verify:cache
+
+            echo "Verifying PDF..."
+            npm run verify:pdf
+
+            echo "Reloading PM2..."
+            npm run pm2:reload
+
+            echo "Saving PM2 configuration..."
+            npm run pm2:save
+
+            echo "Checking PM2 status..."
+            pm2 status
+
+            echo "======================================"
+            echo "Immediate Salary backend deployment completed"
+            echo "======================================"
+          EOF

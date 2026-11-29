@@ -1,0 +1,46 @@
+﻿{
+  "client_ref_num": "AA-28-TEST",
+  "request_id": 89828286,
+  "txn_id": "da520a1d9",
+  "start_date": "2026-03-01",
+  "end_date": "2026-08-31",
+  "duration_in_month": 6,
+  "source_of_data": "accountaggregator",
+  "statement_start_date": "2026-03-01",
+  "statement_end_date": "2026-09-09",
+  "report_fetch_time": "2026-09-09 06:33:17",
+  "banks": [
+    {
+      "bank": "AUBank",
+      "accounts": [
+        {
+          "account_number": "XX****44",
+          "account_type": "SA****GS",
+          "account_status": "AC****VE",
+          "ifsc_code": "AU****04",
+          "current_balance": "252.22",
+          "opening_date": "2022-07-28",
+          "customer_info": {
+            "holders": [{ "name": "Alok Kumar" }]
+          },
+          "transactions": [
+            { "narration": "IM****EB", "balance": "25004.67", "date": "2026-03-01", "amount": "25000.0" },
+            { "narration": "UP****ra", "balance": "23765.67", "date": "2026-03-01", "amount": "-1239.0" },
+            { "narration": "SALARY CREDIT", "balance": "48765.67", "date": "2026-03-05", "amount": "25000.0" },
+            { "narration": "UP****ra", "balance": "1500.00", "date": "2026-03-10", "amount": "-500.0" },
+            { "narration": "SALARY CREDIT", "balance": "26500.00", "date": "2026-04-05", "amount": "25000.0" },
+            { "narration": "UP****ra", "balance": "2000.00", "date": "2026-04-12", "amount": "-1000.0" },
+            { "narration": "SALARY CREDIT", "balance": "27000.00", "date": "2026-05-05", "amount": "25000.0" },
+            { "narration": "ECS RETURN BOUNCE", "balance": "26900.00", "date": "2026-05-08", "amount": "-100.0" },
+            { "narration": "SALARY CREDIT", "balance": "51900.00", "date": "2026-06-05", "amount": "25000.0" },
+            { "narration": "UP****ra", "balance": "1900.00", "date": "2026-06-20", "amount": "-800.0" },
+            { "narration": "SALARY CREDIT", "balance": "26900.00", "date": "2026-07-05", "amount": "25000.0" },
+            { "narration": "UP****ra", "balance": "900.00", "date": "2026-07-18", "amount": "-200.0" },
+            { "narration": "SALARY CREDIT", "balance": "25900.00", "date": "2026-08-05", "amount": "25000.0" },
+            { "narration": "UP****ra", "balance": "252.22", "date": "2026-08-28", "amount": "-50.0" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+Subject: Re: Ticket #14557 — Error 020 on generateurl — trace IDs for investigation (Lendigo MicroCare)
+
+Hi Vaibhav / Minal,
+
+Thank you for confirming that Bank Data / AA, template CT001, multi_aa, and URL handling are enabled for our production CLIENT_ID.
+
+We are still receiving Error 020 on POST /bank-data/generateurl after updating our payload per your guidance (CT001 + purpose code 103). Please trace the failed attempt below from your side.
+
+Failed API step
+  POST https://svc.digitap.ai/bank-data/generateurl
+  (Step 1 — no hosted URL or request_id returned to us)
+
+Application reference
+  LM000011
+
+Failure time (UTC)
+  2026-09-02 12:24:58
+
+HTTP response
+  500 — InternalError (Error Code: 020)
+  Message: We encountered an internal error. Please try again.
+
+client_ref_num (please trace this)
+  AA-12-1788351897756
+
+txn_id returned in error response
+  (none — not present in HTTP 500 body)
+
+request_id returned in error response
+  (none — not present in HTTP 500 body)
+
+Auth
+  Authorization: Basic (CLIENT_ID + CLIENT_SECRET)
+
+Payload sent (confirmed in our logs)
+  destination: accountaggregator
+  template_id: CT001
+  purpose.code: 103
+  fetch_type: ONETIME
+  fi_types: ["DEPOSIT"]
+  multi_aa: tried with "1" first, then retried without multi_aa — both failed with Error 020
+  fi_date_range: start_date 2026-03-01, end_date 2026-09-30
+  txn_completed_cburl: https://api.lendigomicrocare.com/api/v1/credit-decision/aa/webhook
+  return_url: https://loan.lendigomicrocare.com/dashboard?aa_txn=%s&aa_status=%s
+
+Questions
+
+1. Please trace client_ref_num AA-12-1788351897756 on your side and share the root cause of Error 020.
+
+2. Our generateurl fails before we receive a hosted URL. Your error response does not include txn_id or request_id — can you still trace using client_ref_num alone?
+
+3. Is there any remaining configuration or field mismatch on our account that would cause 020 with the payload above?
+
+We have implemented CT001 + purpose 103 as advised. CRIF works with the same CLIENT_ID and SECRET. We need your help to resolve this on the Bank Data / AA product for our production client.
+
+Thank you,
+Alok
+Lendigo MicroCare
+[paste phone / email]

@@ -1,0 +1,544 @@
+{
+  "_note": "Seed registry. 'match' = case-insensitive regexes run on counterparty/VPA/remark/full narration. Bank narrations truncate names (~10-15 chars) so patterns are prefix-style. Add new lenders here; no code change needed. type: LENDER | P2P | BNPL | SFB | CARD | SALARY_ADVANCE. Registration with RBI is NOT verified by this file.",
+  "lenders": [
+    {
+      "name": "Bajaj Finance Ltd",
+      "type": "LENDER",
+      "match": [
+        "BAJAJ FIN",
+        "\\bBFLO",
+        "BNK BFLO",
+        "BAJAJFIN"
+      ]
+    },
+    {
+      "name": "Acolyte Finserv",
+      "type": "LENDER",
+      "match": [
+        "ACOLYTE"
+      ]
+    },
+    {
+      "name": "Naman Finlease Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "NAMAN FIN"
+      ]
+    },
+    {
+      "name": "Altura Financial Services Ltd",
+      "type": "LENDER",
+      "match": [
+        "ALTURA"
+      ]
+    },
+    {
+      "name": "Tycoon Credit and Portfolios",
+      "type": "LENDER",
+      "match": [
+        "TYCOON"
+      ]
+    },
+    {
+      "name": "Khosya Finlease Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "KHOSYA"
+      ]
+    },
+    {
+      "name": "Jublee Dealers Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "JUBLEE"
+      ]
+    },
+    {
+      "name": "Ambani Capital Ltd",
+      "type": "LENDER",
+      "match": [
+        "AMBANI CAP"
+      ]
+    },
+    {
+      "name": "Richman Fincap Ltd",
+      "type": "LENDER",
+      "match": [
+        "RICHMAN"
+      ]
+    },
+    {
+      "name": "Samraat Finlease Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "SAMRAAT"
+      ]
+    },
+    {
+      "name": "Marathon Finlease Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "MARATHON"
+      ]
+    },
+    {
+      "name": "Sawalsha Leasing and Finance",
+      "type": "LENDER",
+      "match": [
+        "SAWALSHA"
+      ]
+    },
+    {
+      "name": "Niskha Finance Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "NISKHA"
+      ]
+    },
+    {
+      "name": "Vanshika Micro Credit",
+      "type": "LENDER",
+      "match": [
+        "VANSHIKA"
+      ]
+    },
+    {
+      "name": "Weekline Investment and Trading",
+      "type": "LENDER",
+      "match": [
+        "WEEKLINE"
+      ]
+    },
+    {
+      "name": "Moneyflow Portfolio Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "MONEYFLOW"
+      ]
+    },
+    {
+      "name": "Kangan Consultancy Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "KANGAN"
+      ]
+    },
+    {
+      "name": "Agarwal Assignments",
+      "type": "LENDER",
+      "match": [
+        "AGARWAL AS"
+      ]
+    },
+    {
+      "name": "Focus Industries",
+      "type": "LENDER",
+      "match": [
+        "FOCUS INDU"
+      ]
+    },
+    {
+      "name": "Achiievers Finance",
+      "type": "LENDER",
+      "match": [
+        "ACHIIEVERS"
+      ]
+    },
+    {
+      "name": "Ampire Finance Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "AMPIRE"
+      ]
+    },
+    {
+      "name": "Unifinz Capital",
+      "type": "LENDER",
+      "match": [
+        "UNIFINZ"
+      ]
+    },
+    {
+      "name": "Avinash Capital",
+      "type": "LENDER",
+      "match": [
+        "AVINASH CA"
+      ]
+    },
+    {
+      "name": "Solomon Capital",
+      "type": "LENDER",
+      "match": [
+        "SOLOMON CA"
+      ]
+    },
+    {
+      "name": "Zed Leafin Pvt Ltd",
+      "type": "SALARY_ADVANCE",
+      "match": [
+        "ZED LEAFIN",
+        "SALARY ?NOW"
+      ]
+    },
+    {
+      "name": "Mahashakti Finance",
+      "type": "LENDER",
+      "match": [
+        "MAHASHAKTI"
+      ]
+    },
+    {
+      "name": "S R Capital Services",
+      "type": "LENDER",
+      "match": [
+        "S R CAPITAL"
+      ]
+    },
+    {
+      "name": "AGF Finlease India",
+      "type": "LENDER",
+      "match": [
+        "AGF FIN"
+      ]
+    },
+    {
+      "name": "Gopi Securities",
+      "type": "LENDER",
+      "match": [
+        "GOPI SEC"
+      ]
+    },
+    {
+      "name": "Bhaggyalakshmi",
+      "type": "LENDER",
+      "match": [
+        "BHAGGYALAKSHMI"
+      ]
+    },
+    {
+      "name": "U Y Fincorp Ltd",
+      "type": "LENDER",
+      "match": [
+        "U ?Y FINCORP"
+      ]
+    },
+    {
+      "name": "Devmuni Leasing",
+      "type": "LENDER",
+      "match": [
+        "DEVMUNI"
+      ]
+    },
+    {
+      "name": "Meghdoot Mercantile",
+      "type": "LENDER",
+      "match": [
+        "MEGHDOOT",
+        "MERCANTILE"
+      ]
+    },
+    {
+      "name": "Satisfaction Credit",
+      "type": "LENDER",
+      "match": [
+        "SATISFACTI"
+      ]
+    },
+    {
+      "name": "Raghavi Finance",
+      "type": "LENDER",
+      "match": [
+        "RAGHAVI"
+      ]
+    },
+    {
+      "name": "Kasar Credit and Capital",
+      "type": "LENDER",
+      "match": [
+        "KASAR CRED"
+      ]
+    },
+    {
+      "name": "VN Credits Ltd",
+      "type": "LENDER",
+      "match": [
+        "VN CREDIT"
+      ]
+    },
+    {
+      "name": "Maxemo Capital",
+      "type": "LENDER",
+      "match": [
+        "MAXEMO"
+      ]
+    },
+    {
+      "name": "Finagle Financial",
+      "type": "LENDER",
+      "match": [
+        "FINAGLE"
+      ]
+    },
+    {
+      "name": "Ayaan Finserv",
+      "type": "LENDER",
+      "match": [
+        "AYAAN FIN"
+      ]
+    },
+    {
+      "name": "Chinmay Finlease",
+      "type": "LENDER",
+      "match": [
+        "CHINMAY FI"
+      ]
+    },
+    {
+      "name": "Jindal Finance",
+      "type": "LENDER",
+      "match": [
+        "JINDAL FIN"
+      ]
+    },
+    {
+      "name": "Sampati Securities",
+      "type": "LENDER",
+      "match": [
+        "SAMPATI"
+      ]
+    },
+    {
+      "name": "Goldline Finance (CapitalNow)",
+      "type": "LENDER",
+      "match": [
+        "GOLDLINE",
+        "GOLD LINE",
+        "CAPITAL ?NOW"
+      ]
+    },
+    {
+      "name": "LenDenClub (Innofin Solutions)",
+      "type": "P2P",
+      "match": [
+        "INNOFIN",
+        "LENDEN"
+      ]
+    },
+    {
+      "name": "Mpokket Financial Services",
+      "type": "LENDER",
+      "match": [
+        "MPOKKET"
+      ]
+    },
+    {
+      "name": "Fundsbull",
+      "type": "LENDER",
+      "match": [
+        "FUNDSBULL"
+      ]
+    },
+    {
+      "name": "FincFriend",
+      "type": "LENDER",
+      "match": [
+        "FINCFRIEND",
+        "FINC FRIEND",
+        "\\bFINC\\b"
+      ]
+    },
+    {
+      "name": "Paisa on Salary",
+      "type": "SALARY_ADVANCE",
+      "match": [
+        "PAISAONSAL"
+      ]
+    },
+    {
+      "name": "Zapp Loans",
+      "type": "LENDER",
+      "match": [
+        "ZAPP?LOANS"
+      ]
+    },
+    {
+      "name": "True Credits",
+      "type": "LENDER",
+      "match": [
+        "TRUE CREDI"
+      ]
+    },
+    {
+      "name": "Ram Fincorp",
+      "type": "LENDER",
+      "match": [
+        "RAMFINCORP"
+      ]
+    },
+    {
+      "name": "Salary On Time",
+      "type": "SALARY_ADVANCE",
+      "match": [
+        "SALARYONTI"
+      ]
+    },
+    {
+      "name": "Salary Loan (app)",
+      "type": "SALARY_ADVANCE",
+      "match": [
+        "SALARY LOA"
+      ]
+    },
+    {
+      "name": "FlexSalary",
+      "type": "SALARY_ADVANCE",
+      "match": [
+        "FLEXSALARY"
+      ]
+    },
+    {
+      "name": "Slice Small Finance Bank",
+      "type": "SFB",
+      "match": [
+        "SLICE SMAL"
+      ]
+    },
+    {
+      "name": "LazyPay",
+      "type": "BNPL",
+      "match": [
+        "LAZYPAY"
+      ]
+    },
+    {
+      "name": "OneCard (credit card)",
+      "type": "CARD",
+      "match": [
+        "ONECARD"
+      ]
+    },
+    {
+      "name": "BOBCard (credit card)",
+      "type": "CARD",
+      "match": [
+        "BOBCARD"
+      ]
+    },
+    {
+      "name": "CRED (card bill pay)",
+      "type": "CARD",
+      "match": [
+        "CRED CLUB"
+      ]
+    },
+    {
+      "name": "LoanHub (ABS Vipanan)",
+      "type": "LENDER",
+      "match": [
+        "LOANHUB",
+        "ABS VIPANA"
+      ]
+    },
+    {
+      "name": "Aureus Finance",
+      "type": "LENDER",
+      "match": [
+        "AUREUS"
+      ]
+    },
+    {
+      "name": "R K Bansal Finance",
+      "type": "LENDER",
+      "match": [
+        "R ?K BANSAL",
+        "RK BANSAL"
+      ]
+    },
+    {
+      "name": "Duniya Finance",
+      "type": "LENDER",
+      "match": [
+        "DUNIYAFINA"
+      ]
+    },
+    {
+      "name": "Vivifi India Finance Pvt Ltd",
+      "type": "LENDER",
+      "match": [
+        "VIVIFI"
+      ]
+    },
+    {
+      "name": "Shatabdi L\u2026 (name truncated)",
+      "type": "LENDER",
+      "match": [
+        "SHATABDI"
+      ]
+    },
+    {
+      "name": "Tejas Loan",
+      "type": "LENDER",
+      "match": [
+        "TEJASLOAN"
+      ]
+    },
+    {
+      "name": "Dhanvarsha",
+      "type": "LENDER",
+      "match": [
+        "DHANVARSHA"
+      ]
+    },
+    {
+      "name": "Kubiz Capital",
+      "type": "LENDER",
+      "match": [
+        "KUBIZ CAP"
+      ]
+    },
+    {
+      "name": "LoanOne",
+      "type": "LENDER",
+      "match": [
+        "LOANONE"
+      ]
+    },
+    {
+      "name": "Plebgraph",
+      "type": "LENDER",
+      "match": [
+        "PLEBGRAPH"
+      ]
+    },
+    {
+      "name": "TransUnion CIBIL (credit report)",
+      "type": "BUREAU",
+      "match": [
+        "TRANSUNION",
+        "CREDIT INF"
+      ]
+    },
+    {
+      "name": "FDPL Finance (name as shown)",
+      "type": "LENDER",
+      "match": [
+        "FDPL FIN"
+      ]
+    }
+  ],
+  "gateways": [
+    "CASHFREE",
+    "RAZORPAY",
+    "EASEBUZZ",
+    "PAYU",
+    "API BANKING",
+    "APIBANKING",
+    "NSDL",
+    "PAYNOV8",
+    "TRANSACTREE",
+    "BILLDESK",
+    "CASHFREERE",
+    "ONE MOBIKW",
+    "MOBIKWIK"
+  ]
+}

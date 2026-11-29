@@ -1,0 +1,521 @@
+{
+  "meta": {
+    "name": "Immediate Salary Credit Decisioning Rule Engine",
+    "version": "1.0",
+    "sources": [
+      "Bank Statement Analyser API (300-feature vector)",
+      "Credit Bureau Report (204-feature vector)"
+    ],
+    "applicable_products": [
+      "Two-Wheeler Loan",
+      "Commercial Vehicle Loan",
+      "Mortgage / LAP"
+    ],
+    "note": "All numeric thresholds below are INDUSTRY-STANDARD DEFAULTS for NBFC unsecured/secured retail lending in India. They are starting points only -- calibrate every threshold against your own bad-rate (90+ DPD @ 12mo) data before going live. Marked [CALIBRATE] where especially sensitive. v1 evaluates mapped features only; unmapped conditions are NOT_EVALUATED."
+  },
+  "tiers": [
+    {
+      "tier_id": "T0",
+      "name": "Data Quality & Hygiene Gates",
+      "purpose": "Stop processing before scoring if input data is unreliable",
+      "rules": [
+        {
+          "rule_id": "T0-01",
+          "condition": "statement_months < 6",
+          "action": "HOLD_FOR_MORE_DATA",
+          "message": "Bank statement window below minimum 6 months; request additional statements",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T0-02",
+          "condition": "data_completeness_score < 0.70",
+          "action": "HOLD_FOR_MORE_DATA",
+          "message": "More than 30% of months have missing/incomplete data",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T0-03",
+          "condition": "total_transaction_count < 30",
+          "action": "MANUAL_REVIEW",
+          "message": "Very low transaction density -- statement may be near-dormant account",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T0-04",
+          "condition": "num_bureaus_pulled == 0",
+          "action": "AUTO_DECLINE",
+          "message": "No bureau could be pulled -- cannot underwrite without at least one bureau hit (unless NTC policy override applies)",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T0-05",
+          "condition": "identity_mismatch_flag == 1",
+          "action": "MANUAL_REVIEW",
+          "message": "Identity attribute mismatch across tradelines -- verify KYC manually before proceeding",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T0-06",
+          "condition": "report_freshness_days > 45",
+          "action": "REFRESH_BUREAU_PULL",
+          "message": "Bureau report older than 45 days; re-pull before final decision",
+          "requires": ["bureau"]
+        }
+      ]
+    },
+    {
+      "tier_id": "T1",
+      "name": "Hard Auto-Decline -- Bank Statement Signals",
+      "purpose": "Any one TRUE => reject regardless of composite score",
+      "rules": [
+        {
+          "rule_id": "T1-01",
+          "condition": "collection_flag == 1",
+          "action": "AUTO_DECLINE",
+          "message": "Active collection/recovery event flagged on statement",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-02",
+          "condition": "chronic_overdraft_flag == 1",
+          "action": "AUTO_DECLINE",
+          "message": "days_negative_balance > 5 -- chronic overdraft",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-03",
+          "condition": "salary_ghost_flag == 1",
+          "action": "AUTO_DECLINE",
+          "message": "Salary appears fabricated -- payday disbursals exceed salary credits",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-04",
+          "condition": "circular_high_risk_flag == 1 AND payday_loan_detected == 1",
+          "action": "AUTO_DECLINE",
+          "message": "High-severity circular/layering pattern combined with payday dependency",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-05",
+          "condition": "fraud_high_severity_count > 0",
+          "action": "AUTO_DECLINE",
+          "message": "One or more HIGH severity fraud indicators from the 17-indicator engine",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-06",
+          "condition": "excessive_payday_flag == 1 AND fraud_high_severity_count > 0",
+          "action": "AUTO_DECLINE",
+          "message": "Excessive payday borrowing combined with fraud signal",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-07",
+          "condition": "payday_loan_lender_count > 5",
+          "action": "AUTO_DECLINE",
+          "message": "[CALIBRATE] More than 5 distinct payday lenders -- severe informal-credit dependency",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T1-08",
+          "condition": "multi_lender_stress_flag == 1 AND foir > 0.70",
+          "action": "AUTO_DECLINE",
+          "message": "More than 5 distinct lenders AND FOIR above 70%",
+          "requires": ["bank"]
+        }
+      ]
+    },
+    {
+      "tier_id": "T1B",
+      "name": "Hard Auto-Decline -- Bureau Signals",
+      "purpose": "Any one TRUE => reject regardless of composite score",
+      "rules": [
+        {
+          "rule_id": "T1B-01",
+          "condition": "has_bankruptcy_flag == 1",
+          "action": "AUTO_DECLINE",
+          "message": "Bankruptcy record on file",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-02",
+          "condition": "num_suit_filed_accounts > 0",
+          "action": "AUTO_DECLINE",
+          "message": "Legal suit filed on any tradeline",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-03",
+          "condition": "num_willful_default_accounts > 0",
+          "action": "AUTO_DECLINE",
+          "message": "Willful default flag on any account",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-04",
+          "condition": "current_dpd_status >= 90",
+          "action": "AUTO_DECLINE",
+          "message": "Currently 90+ DPD on any active account",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-05",
+          "condition": "num_times_90plus_dpd_last_12m >= 2",
+          "action": "AUTO_DECLINE",
+          "message": "[CALIBRATE] Two or more 90+ DPD events in last 12 months",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-06",
+          "condition": "num_repossession_accounts > 0",
+          "action": "AUTO_DECLINE",
+          "message": "Asset repossession on record -- critical for 2W/CV secured products",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-07",
+          "condition": "num_accounts_sent_to_recovery_agent > 0 AND months_since_last_recovery_action < 12",
+          "action": "AUTO_DECLINE",
+          "message": "Recent (<12mo) recovery-agent action on file",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T1B-08",
+          "condition": "guarantor_default_flag == 1",
+          "action": "MANUAL_REVIEW",
+          "message": "Applicant is guarantor on a defaulted account -- escalate, do not auto-decline outright",
+          "requires": ["bureau"]
+        }
+      ]
+    },
+    {
+      "tier_id": "T2",
+      "name": "Manual Review Triggers -- Bank Statement",
+      "purpose": "Route to credit analyst instead of straight-through",
+      "rules": [
+        {
+          "rule_id": "T2-01",
+          "condition": "foir > 0.55 AND foir <= 0.70",
+          "action": "MANUAL_REVIEW",
+          "message": "FOIR in stressed band -- verify income and obligations manually",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-02",
+          "condition": "payday_loan_lender_count > 3 AND payday_loan_lender_count <= 5",
+          "action": "MANUAL_REVIEW",
+          "message": "Multiple payday lenders but below auto-decline threshold",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-03",
+          "condition": "zero_savings_flag == 1 AND high_foir_flag == 1",
+          "action": "MANUAL_REVIEW",
+          "message": "No savings behaviour combined with high FOIR",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-04",
+          "condition": "salary_cv > 0.40",
+          "action": "MANUAL_REVIEW",
+          "message": "Highly volatile/irregular salary credits",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-05",
+          "condition": "circular_txn_detected == 1 AND circular_high_risk_flag == 0",
+          "action": "MANUAL_REVIEW",
+          "message": "Circular transactions detected at medium/low severity -- needs analyst judgement",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-06",
+          "condition": "multi_employer_flag == 1 AND salary_vendor_count > 2",
+          "action": "MANUAL_REVIEW",
+          "message": "More than 2 salary sources -- verify employment situation",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-07",
+          "condition": "inward_bounce_count > 2",
+          "action": "MANUAL_REVIEW",
+          "message": "Repeated inward bounces indicate financial stress or third-party issues",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-08",
+          "condition": "amb_charges_count >= 3",
+          "action": "MANUAL_REVIEW",
+          "message": "Recurring minimum-balance penalty charges across 3+ instances",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T2-09",
+          "condition": "balance_drain_flag == 1 AND emi_bounce_rate > 0.10",
+          "action": "MANUAL_REVIEW",
+          "message": "Balance drains fast post-salary AND meaningful EMI bounce rate",
+          "requires": ["bank"]
+        }
+      ]
+    },
+    {
+      "tier_id": "T2B",
+      "name": "Manual Review Triggers -- Bureau",
+      "purpose": "Route to credit analyst instead of straight-through",
+      "rules": [
+        {
+          "rule_id": "T2B-01",
+          "condition": "num_inquiries_last_3m > 5",
+          "action": "MANUAL_REVIEW",
+          "message": "[CALIBRATE] High inquiry velocity in last 3 months -- possible credit hunger",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T2B-02",
+          "condition": "overleveraged_flag == 1",
+          "action": "MANUAL_REVIEW",
+          "message": "High overall utilization + DTI combination flagged",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T2B-03",
+          "condition": "num_restructured_accounts > 0",
+          "action": "MANUAL_REVIEW",
+          "message": "One or more restructured/rescheduled loans -- check reason and recency",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T2B-04",
+          "condition": "is_thin_file == 1 AND is_new_to_credit == 0",
+          "action": "MANUAL_REVIEW",
+          "message": "Thin file but not fully new-to-credit -- verify remaining tradelines manually",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T2B-05",
+          "condition": "score_trend_6m < -30",
+          "action": "MANUAL_REVIEW",
+          "message": "[CALIBRATE] Bureau score dropped 30+ points in last 6 months",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T2B-06",
+          "condition": "num_ncr_flagged_accounts > 0",
+          "action": "MANUAL_REVIEW",
+          "message": "Non-contactable/non-cooperative flag on any account",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T2B-07",
+          "condition": "account_count_mismatch_across_bureaus > 2 OR balance_mismatch_across_bureaus > 0.20",
+          "action": "MANUAL_REVIEW",
+          "message": "Material mismatch between bureau reports -- reconcile before decision",
+          "requires": ["bureau"]
+        }
+      ]
+    },
+    {
+      "tier_id": "T3",
+      "name": "Auto-Approve Fast-Track",
+      "purpose": "ALL conditions in a block TRUE => eligible for straight-through approval (still subject to Tier 1 hard declines which run first)",
+      "rules": [
+        {
+          "rule_id": "T3-01",
+          "condition": "salary_regularity_score >= 0.90 AND foir <= 0.35 AND payday_loan_detected == 0 AND fraud_high_severity_count == 0 AND bureau_score >= 750 AND current_dpd_status == 0",
+          "action": "AUTO_APPROVE",
+          "message": "Clean, high-quality profile on both bank statement and bureau -- fast-track",
+          "requires": ["bureau", "bank"]
+        },
+        {
+          "rule_id": "T3-02",
+          "condition": "overall_creditworthiness_index >= 80 AND num_times_90plus_dpd_last_24m == 0 AND has_bankruptcy_flag == 0",
+          "action": "AUTO_APPROVE",
+          "message": "Top-band composite score with clean bureau history",
+          "requires": ["bureau", "bank"]
+        },
+        {
+          "rule_id": "T3-CIBIL",
+          "condition": "bureau_score >= 750 AND current_dpd_status == 0 AND has_active_npa_flag == 0 AND has_settlement_or_writeoff_flag == 0",
+          "action": "AUTO_APPROVE",
+          "message": "Strong CIBIL with clean bureau flags -- CIBIL-only fast-track (AA not required)",
+          "requires": ["bureau"],
+          "cibil_only_fast_track": true
+        }
+      ]
+    },
+    {
+      "tier_id": "T4",
+      "name": "Scorecard -- Weighted Category Rules",
+      "purpose": "Point-based scoring; sum across categories = composite score out of 100",
+      "scorecard_categories": [
+        {
+          "category": "Bureau Score & Trend",
+          "max_points": 15,
+          "source": "bureau",
+          "scorer": "bureau_score_band"
+        },
+        {
+          "category": "Payment History",
+          "max_points": 15,
+          "source": "bureau",
+          "scorer": "payment_history"
+        },
+        {
+          "category": "Derogatory Records",
+          "max_points": 15,
+          "source": "bureau",
+          "scorer": "derogatory"
+        },
+        {
+          "category": "Utilization",
+          "max_points": 10,
+          "source": "bureau",
+          "scorer": "utilization"
+        },
+        {
+          "category": "Trade Line Summary / Vintage",
+          "max_points": 8,
+          "source": "bureau",
+          "scorer": "vintage"
+        },
+        {
+          "category": "Inquiries",
+          "max_points": 8,
+          "source": "bureau",
+          "scorer": "inquiries"
+        },
+        {
+          "category": "Cash Flow / Balance",
+          "max_points": 18,
+          "source": "bank_statement",
+          "scorer": "cash_balance"
+        },
+        {
+          "category": "Salary Regularity",
+          "max_points": 12,
+          "source": "bank_statement",
+          "scorer": "salary"
+        },
+        {
+          "category": "Bounce & Overdraft",
+          "max_points": 9,
+          "source": "bank_statement",
+          "scorer": "bounce_overdraft"
+        },
+        {
+          "category": "Fraud / Flagged Categories",
+          "max_points": 8,
+          "source": "bank_statement",
+          "scorer": "fraud_flags"
+        },
+        {
+          "category": "Composite / Advanced Scores",
+          "max_points": 10,
+          "source": "bank_statement",
+          "scorer": "creditworthiness_index"
+        }
+      ]
+    },
+    {
+      "tier_id": "T5",
+      "name": "Product-Specific Overlays",
+      "purpose": "Applied on top of base decision depending on loan product",
+      "rules": [
+        {
+          "rule_id": "T5-2W-01",
+          "product": "Two-Wheeler Loan",
+          "condition": "loan_amount_to_income_ratio > 0.60",
+          "action": "MANUAL_REVIEW",
+          "message": "[CALIBRATE] Requested EMI-equivalent load high relative to income for a 2W ticket size",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T5-2W-02",
+          "product": "Two-Wheeler Loan",
+          "condition": "num_two_wheeler_loans >= 1 AND num_times_90plus_dpd_last_24m == 0",
+          "action": "SCORE_BONUS",
+          "message": "Existing clean 2W loan history is a strong positive signal for repeat product",
+          "score_bonus": 3,
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T5-CV-01",
+          "product": "Commercial Vehicle Loan",
+          "condition": "income_source_diversity < 0.3",
+          "action": "MANUAL_REVIEW",
+          "message": "CV borrowers often have concentrated freight-payer income; verify counterparty stability manually",
+          "requires": ["bank"]
+        },
+        {
+          "rule_id": "T5-CV-02",
+          "product": "Commercial Vehicle Loan",
+          "condition": "num_vehicle_loans >= 2 AND worst_dpd_last_12m < 30",
+          "action": "SCORE_BONUS",
+          "message": "Track record with vehicle-asset-backed loans is a positive signal",
+          "score_bonus": 3,
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T5-MTG-01",
+          "product": "Mortgage / LAP",
+          "condition": "credit_history_length_months < 36",
+          "action": "MANUAL_REVIEW",
+          "message": "Mortgage/LAP tickets are large and long-tenure; thin credit history warrants manual underwriting even if score passes",
+          "requires": ["bureau"]
+        },
+        {
+          "rule_id": "T5-MTG-02",
+          "product": "Mortgage / LAP",
+          "condition": "secured_to_unsecured_balance_ratio > 2.0 AND foir <= 0.45",
+          "action": "SCORE_BONUS",
+          "message": "Predominantly secured-credit profile with acceptable FOIR",
+          "score_bonus": 2,
+          "requires": ["bureau", "bank"]
+        }
+      ]
+    },
+    {
+      "tier_id": "T6",
+      "name": "Combined Bank-Statement x Bureau Cross-Validation Rules",
+      "purpose": "Catch inconsistencies between the two data sources",
+      "rules": [
+        {
+          "rule_id": "T6-01",
+          "condition": "salary_regularity_score >= 0.85 AND bureau_score < 600",
+          "action": "MANUAL_REVIEW",
+          "message": "Good bank-statement income signal but poor bureau score -- reconcile before deciding",
+          "requires": ["bureau", "bank"]
+        },
+        {
+          "rule_id": "T6-02",
+          "condition": "foir_abs_diff > 0.15",
+          "action": "MANUAL_REVIEW",
+          "message": "FOIR computed from bank statement materially disagrees with bureau-derived FOIR -- verify undisclosed obligations",
+          "requires": ["bureau", "bank"]
+        },
+        {
+          "rule_id": "T6-03",
+          "condition": "payday_loan_detected == 1 AND num_loan_accounts <= 1 AND num_inquiries_last_3m <= 1",
+          "action": "MANUAL_REVIEW",
+          "message": "Payday borrowing visible on statement but not reflected on bureau -- likely unregulated/informal lenders not reporting; treat as elevated risk",
+          "requires": ["bureau", "bank"]
+        },
+        {
+          "rule_id": "T6-04",
+          "condition": "bureau_score >= 750 AND fraud_high_severity_count > 0",
+          "action": "AUTO_DECLINE",
+          "message": "Bureau score does not override a confirmed high-severity fraud signal on the bank statement",
+          "requires": ["bureau", "bank"]
+        },
+        {
+          "rule_id": "T6-05",
+          "condition": "is_new_to_credit == 1 AND salary_regularity_score >= 0.90 AND foir <= 0.30",
+          "action": "MANUAL_REVIEW",
+          "message": "New-to-credit but strong bank-statement profile -- route to alternate-data scorecard rather than blanket decline",
+          "requires": ["bureau", "bank"]
+        }
+      ]
+    }
+  ]
+}
