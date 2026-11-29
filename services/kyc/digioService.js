@@ -528,7 +528,14 @@ class DigioService {
         (Array.isArray(signData.signers) && signData.signers[0] && signData.signers[0].identifier) ||
         null;
       const accessUrl = resolveDigioGatewayUrl(data, this.baseUrl, { preferredIdentifier });
-      return { ...data, accessUrl, signingUrl: accessUrl };
+      const tokenId = extractDigioAccessToken(data, firstParty(data));
+      return {
+        ...data,
+        accessUrl,
+        signingUrl: accessUrl,
+        tokenId: tokenId ? String(tokenId) : null,
+        identifier: preferredIdentifier || data.customer_identifier || null,
+      };
     } catch (error) {
       console.error('DigioService Error (createSignRequest):', error.response ? error.response.data : error.message);
       throw new Error(error.response?.data?.message || 'Failed to create Digio sign request');
@@ -705,3 +712,4 @@ module.exports.resolveDigioGatewayUrl = resolveDigioGatewayUrl;
 module.exports.isValidDigioGatewayLoginUrl = isValidDigioGatewayLoginUrl;
 module.exports.isDigioDocumentSigned = isDigioDocumentSigned;
 module.exports.digioGatewayBase = digioGatewayBase;
+module.exports.extractDigioAccessToken = extractDigioAccessToken;

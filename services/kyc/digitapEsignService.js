@@ -196,14 +196,31 @@ function readStoredDigioEsignSession(esignResponse) {
   if (!raw || typeof raw !== 'object') {
     return { signingLink: null, tokenId: null, identifier: null, docId: null };
   }
+  const nested = raw.digio_response && typeof raw.digio_response === 'object' ? raw.digio_response : null;
+  const party =
+    (Array.isArray(raw.signing_parties) && raw.signing_parties[0]) ||
+    (Array.isArray(nested?.signing_parties) && nested.signing_parties[0]) ||
+    null;
+  const pickTok = (tok) => {
+    if (!tok) return null;
+    if (typeof tok === 'string') return tok;
+    return tok.id || tok.token || tok.access_token || null;
+  };
   const tokenId =
     raw.tokenId ||
-    raw.access_token?.id ||
-    (typeof raw.access_token === 'string' ? raw.access_token : null) ||
+    pickTok(raw.access_token) ||
+    pickTok(party?.access_token) ||
+    pickTok(nested?.access_token) ||
     null;
-  const identifier = raw.identifier || raw.customer_identifier || null;
-  const docId = raw.docId || raw.document_id || raw.id || null;
-  const signingLink = raw.signingLink || raw.eSignUrl || raw.esignUrl || null;
+  const identifier =
+    raw.identifier ||
+    party?.identifier ||
+    raw.customer_identifier ||
+    nested?.customer_identifier ||
+    null;
+  const docId = raw.docId || raw.document_id || raw.id || nested?.id || null;
+  const signingLink =
+    raw.signingLink || raw.accessUrl || raw.signingUrl || raw.eSignUrl || raw.esignUrl || null;
   return {
     signingLink: signingLink ? String(signingLink).trim() : null,
     tokenId: tokenId ? String(tokenId).trim() : null,

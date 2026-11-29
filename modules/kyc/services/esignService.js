@@ -6,6 +6,7 @@ const {
     resolveDigioSigningUrl,
     resolveDigioGatewayUrl,
     isDigioDocumentSigned,
+    extractDigioAccessToken,
 } = require('../../../services/kyc/digioService');
 const pdfService = require('../../../services/infra/pdfService');
 const { getCombinedLoanTemplate } = require('../../../templates/combinedLoanTemplate');
@@ -607,34 +608,31 @@ class EsignService {
                     throw new Error('Digio e-sign did not return a document id');
                 }
 
+                const party = Array.isArray(digioResponse?.signing_parties)
+                    ? digioResponse.signing_parties[0]
+                    : null;
                 tokenId =
                     digioResponse?.tokenId ||
-                    digioResponse?.access_token?.id ||
-                    (typeof digioResponse?.access_token === 'string'
-                        ? digioResponse.access_token
-                        : null) ||
+                    extractDigioAccessToken(digioResponse, party || {}) ||
                     null;
-                if (!tokenId) {
-                    const party = Array.isArray(digioResponse?.signing_parties)
-                        ? digioResponse.signing_parties[0]
-                        : null;
-                    tokenId =
-                        party?.access_token?.id ||
-                        (typeof party?.access_token === 'string' ? party.access_token : null) ||
-                        null;
-                }
+                // Digio binds GWT to signer.identifier — keep SDK/link on the same value.
+                const digioBoundIdentifier =
+                    party?.identifier ||
+                    digioResponse?.identifier ||
+                    identifier;
 
                 signingLink =
                     digioResponse?.signingUrl ||
                     digioResponse?.accessUrl ||
                     (typeof resolveDigioGatewayUrl === 'function'
                         ? resolveDigioGatewayUrl(digioResponse, config.digioBaseUrl, {
-                              preferredIdentifier: identifier,
+                              preferredIdentifier: digioBoundIdentifier,
                           })
                         : null) ||
                     resolveDigioSigningUrl(digioResponse, config.digioBaseUrl, {
-                        preferredIdentifier: identifier,
+                        preferredIdentifier: digioBoundIdentifier,
                     });
+                signerIdentifier = digioBoundIdentifier;
                 if (!tokenId && !signingLink) {
                     throw new Error(
                         'Failed to resolve Digio e-sign access token or signing URL from createSignRequest response'
