@@ -15,6 +15,7 @@ const {
     canDownloadPendingCollectionMis,
     isCollectionPunchMaker,
     isCollectionPunchChecker,
+    isCollectionPunchElevatedChecker,
 } = require('../utils/settlementAuth');
 const { canAllocateCollectors } = require('../utils/collectionScope');
 const legalNoticeService = require('../services/legalNoticeService');
@@ -1054,7 +1055,8 @@ const getCollectionPunchPrefill = async (req, res) => {
         }
         const data = await collectionPunchService.getPrefill(
             parseInt(req.params.applicationId, 10),
-            req.query.asOfDate || undefined
+            req.query.asOfDate || undefined,
+            { adminId: req.user.id }
         );
         res.json({ status: 1, message: 'Prefill loaded', data });
     } catch (error) {
@@ -1161,13 +1163,75 @@ const getApprovalSummary = async (req, res) => {
     }
 };
 
+const upsertCollectionTarget = async (req, res) => {
+    try {
+        const roleCode = await resolveAdminRoleCode(req.user.id, req.user.role_code || req.user.role);
+        if (!['super_admin', 'org_admin', 'operations_manager', 'collection_manager'].includes(roleCode)) {
+            return res.status(403).json({ status: 0, message: 'Permission denied' });
+        }
+        const collectionTargetsService = require('../services/collectionTargetsService');
+        const data = await collectionTargetsService.upsertTarget({
+            adminId: parseInt(req.body.adminId, 10),
+            periodType: req.body.periodType,
+            periodStart: req.body.periodStart,
+            periodEnd: req.body.periodEnd,
+            targetAmount: req.body.targetAmount,
+            targetVisits: req.body.targetVisits,
+            createdBy: req.user.id,
+        });
+        res.json({ status: 1, message: 'Target saved', data });
+    } catch (error) {
+        res.status(400).json({ status: 0, message: error.message || 'Failed to save target' });
+    }
+};
+
+const listCollectionTargets = async (req, res) => {
+    try {
+        const collectionTargetsService = require('../services/collectionTargetsService');
+        const targets = await collectionTargetsService.listTargets({
+            adminId: req.query.adminId ? parseInt(req.query.adminId, 10) : null,
+            periodType: req.query.periodType || null,
+            asOf: req.query.asOf || null,
+        });
+        const withProgress = [];
+        for (const t of targets || []) {
+            const progress = await collectionTargetsService.getTargetProgress({
+                adminId: t.admin_id,
+                periodStart: t.period_start,
+                periodEnd: t.period_end,
+            });
+            withProgress.push({ ...t, progress });
+        }
+        res.json({ status: 1, message: 'Targets', data: withProgress });
+    } catch (error) {
+        res.status(500).json({ status: 0, message: error.message || 'Failed to list targets' });
+    }
+};
+
+const getCustomerRisk = async (req, res) => {
+    try {
+        const collectionRiskService = require('../services/collectionRiskService');
+        const refresh = String(req.query.refresh || '') === '1';
+        const loanApplicationId = parseInt(req.params.loanApplicationId, 10);
+        const data = refresh
+            ? await collectionRiskService.computeLoanRisk(loanApplicationId)
+            : await collectionRiskService.getLoanRisk(loanApplicationId);
+        res.json({ status: 1, message: 'Customer risk', data });
+    } catch (error) {
+        res.status(400).json({ status: 0, message: error.message || 'Failed to load risk' });
+    }
+};
+
 const approveCollectionPunch = async (req, res) => {
     try {
         const roleCode = await resolveAdminRoleCode(req.user.id, req.user.role_code || req.user.role);
         if (!isCollectionPunchChecker(roleCode)) {
             return res.status(403).json({ status: 0, message: 'Only checker roles can approve collection punches' });
         }
-        const data = await collectionPunchService.approvePunch(parseInt(req.params.id, 10), req.user.id);
+        const data = await collectionPunchService.approvePunch(parseInt(req.params.id, 10), req.user.id, {
+            roleCode,
+            isElevatedChecker: isCollectionPunchElevatedChecker(roleCode),
+        });
         await clearCache('analytics_shared').catch(() => {});
         collectionApprovalSummaryService.notifyApprovalsChanged();
         res.json({ status: 1, message: 'Collection approved', data });
@@ -1241,4 +1305,7 @@ module.exports = {
     getApprovalSummary,
     approveCollectionPunch,
     rejectCollectionPunch,
+    upsertCollectionTarget,
+    listCollectionTargets,
+    getCustomerRisk,
 };

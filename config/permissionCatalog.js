@@ -71,6 +71,10 @@ const PERMISSION_MODULES = [
       { code: 'collections.dashboard', label: 'Collections dashboard' },
       { code: 'collections.overdue', label: 'Overdue loans' },
       { code: 'collections.ptp', label: 'Promise to pay' },
+      { code: 'collections.punch', label: 'Record collections' },
+      { code: 'collections.approve', label: 'Approve collections' },
+      { code: 'collections.targets', label: 'Collection targets' },
+      { code: 'collections.risk', label: 'Customer risk' },
     ],
   },
   {

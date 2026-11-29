@@ -56,6 +56,13 @@ const MENU_OPS_MANAGER_VIEW = [
 const MENU_COLLECTION_VIEW = [
   'reports.collection', 'approval.settlements',
   'collections.dashboard', 'collections.overdue', 'collections.ptp',
+  'collections.punch', 'collections.approve', 'collections.targets',
+  'collections.risk',
+];
+const MENU_COLLECTION_EXEC_VIEW = [
+  'reports.collection',
+  'collections.dashboard', 'collections.overdue', 'collections.ptp',
+  'collections.punch', 'collections.risk',
 ];
 
 const WORKFLOW_ROLE_PRESETS = {
@@ -348,7 +355,8 @@ const WORKFLOW_ROLE_PRESETS = {
       ...expandCodes(['case.overview', 'case.user', 'case.repayments', 'case.loan_account', 'case.history'], CRUD_EDIT),
       ...expandCodes(['case.digio_kyc', 'case.verification', 'case.documents'], CRUD_VIEW),
       perm('system.change_password', CRUD_VIEW),
-      ...expandCodes(MENU_COLLECTION_VIEW, CRUD_VIEW),
+      ...expandCodes(MENU_COLLECTION_VIEW, CRUD_EDIT),
+      ...expandCodes(['collections.approve', 'collections.targets'], CRUD_EDIT),
     ],
     status_access: [
       { status_code: 'disbursed', can_view: 1, can_update: 1 },
@@ -386,10 +394,8 @@ const WORKFLOW_ROLE_PRESETS = {
         CRUD_EDIT
       ),
       ...expandCodes(['case.overview', 'case.user', 'case.repayments', 'case.loan_account', 'case.history'], CRUD_VIEW),
-      ...expandCodes(
-        ['reports.collection', 'collections.dashboard', 'collections.overdue', 'collections.ptp'],
-        CRUD_VIEW
-      ),
+      ...expandCodes(MENU_COLLECTION_EXEC_VIEW, CRUD_VIEW),
+      ...expandCodes(['collections.punch'], CRUD_EDIT),
       perm('system.change_password', CRUD_VIEW),
     ],
     status_access: [

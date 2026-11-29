@@ -1621,6 +1621,19 @@ class CollectionService {
                 GROUP BY DATE(due_date)
                 ORDER BY date ASC
             `),
+            // Backdated approved punches in period (payment date < recording date)
+            db.queryAll(`
+                SELECT COUNT(*) AS count,
+                       COALESCE(SUM(collected_amount), 0) AS total
+                FROM ${TABLES.COLLECTION_PUNCHES}
+                WHERE status = 'approved'
+                  AND collection_date >= ?
+                  AND collection_date <= ?
+                  AND (
+                    backdate_days > 0
+                    OR DATE(collection_date) < DATE(requested_at)
+                  )
+            `, [periodStart, periodEnd]).catch(() => [{ count: 0, total: 0 }]),
         ]);
 
         const val = (idx, fallback = [{ count: 0, total: 0, penalty_total: 0 }]) =>
@@ -1641,6 +1654,7 @@ class CollectionService {
         const waiversPending = val(12);
         const overdueReport = dashResults[13]?.status === 'fulfilled' ? dashResults[13].value : { buckets: [], summary: {} };
         const trendRows = val(14, []);
+        const backdatedPunches = val(15);
 
         // Ledger receipts already include part payments / punches / Easebuzz — do not add again.
         const collected = parseFloat(collectedMonth[0]?.total || 0);
@@ -1692,6 +1706,8 @@ class CollectionService {
                 visitRequiredCount: Number(visitRequired[0]?.count || 0),
                 punchesPendingApproval: Number(punchesPending[0]?.count || 0),
                 waiversPendingApproval: Number(waiversPending[0]?.count || 0),
+                backdatedPayments: Number(backdatedPunches[0]?.count || 0),
+                backdatedPaymentAmount: parseFloat(backdatedPunches[0]?.total || 0),
             },
             dpdBuckets: (overdueReport.buckets || []).map((b) => ({
                 bucket: b.bucket,

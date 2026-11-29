@@ -148,4 +148,8 @@ module.exports = {
     // eNACH collection center
     ENACH_COLLECTION_SETTINGS: 'tbl_enach_collection_settings',
     ENACH_COLLECTION_ALERTS: 'tbl_enach_collection_alerts',
+
+    // Enterprise collection extensions
+    COLLECTION_TARGETS: 'tbl_collection_targets',
+    COLLECTION_CUSTOMER_RISK: 'tbl_collection_customer_risk',
 };

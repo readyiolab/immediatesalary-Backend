@@ -22,6 +22,20 @@ const COLLECTION_PUNCH_MAKER_ROLES = new Set([
   'collection_executive',
 ]);
 
+/** Managers may approve ordinary punches; elevated backdates/amounts need ops/org/super. */
+const COLLECTION_PUNCH_CHECKER_ROLES = new Set([
+  'super_admin',
+  'org_admin',
+  'operations_manager',
+  'collection_manager',
+]);
+
+const COLLECTION_PUNCH_ELEVATED_CHECKER_ROLES = new Set([
+  'super_admin',
+  'org_admin',
+  'operations_manager',
+]);
+
 function normalizeRoleCode(role) {
   return String(role || '')
     .trim()
@@ -64,13 +78,19 @@ function isCollectionPunchMaker(roleCode) {
 }
 
 function isCollectionPunchChecker(roleCode) {
-  return SETTLEMENT_CHECKER_ROLES.has(normalizeRoleCode(roleCode));
+  return COLLECTION_PUNCH_CHECKER_ROLES.has(normalizeRoleCode(roleCode));
+}
+
+function isCollectionPunchElevatedChecker(roleCode) {
+  return COLLECTION_PUNCH_ELEVATED_CHECKER_ROLES.has(normalizeRoleCode(roleCode));
 }
 
 module.exports = {
   SETTLEMENT_CHECKER_ROLES,
   SETTLEMENT_MAKER_ROLES,
   COLLECTION_PUNCH_MAKER_ROLES,
+  COLLECTION_PUNCH_CHECKER_ROLES,
+  COLLECTION_PUNCH_ELEVATED_CHECKER_ROLES,
   PENDING_COLLECTION_MIS_ROLES,
   normalizeRoleCode,
   resolveAdminRoleCode,
@@ -79,4 +99,5 @@ module.exports = {
   canDownloadPendingCollectionMis,
   isCollectionPunchMaker,
   isCollectionPunchChecker,
+  isCollectionPunchElevatedChecker,
 };

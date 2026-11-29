@@ -15,6 +15,12 @@ const {
   computePayableAsOfToday,
   resolveDailyRatePercent,
 } = require('../../admin/services/account-360/earlySettlementUtils');
+const {
+  getCollectionPaymentPolicy,
+  adminHasPaymentDatesBlocked,
+  computeBackdateDays,
+  requiresElevatedApproval,
+} = require('./collectionPaymentPolicy');
 
 const COLLECTION_TYPES = new Set([
   'full_payment',
@@ -88,6 +94,77 @@ function daysBetweenDateStrings(startDate, endDate) {
   );
 }
 
+function resolvePaymentTimestamps(collectionDate) {
+  const paymentDate = toDateString(collectionDate) || getDbDate();
+  const today = getDbDate();
+  const historical = paymentDate < today;
+  return {
+    paymentDate,
+    paidAt: historical ? `${paymentDate} 00:00:00` : getDbTimestamp(),
+    historical,
+  };
+}
+
+async function assertValidCollectionDate(date, { disbursedAt = null, datesBlocked = false, policy = null } = {}) {
+  if (!date || !isValidDateString(date)) {
+    throw new Error('Collection / payment date is required (YYYY-MM-DD)');
+  }
+  const today = getDbDate();
+  if (date > today) {
+    throw new Error('Payment date cannot be in the future');
+  }
+  if (datesBlocked && date !== today) {
+    throw new Error('Your role cannot enter a backdated payment date');
+  }
+  const disbursed = toDateString(disbursedAt);
+  if (disbursed && date < disbursed) {
+    throw new Error(`Payment date cannot be before disbursement date (${disbursed})`);
+  }
+  const cfg = policy || (await getCollectionPaymentPolicy());
+  const backdateDays = computeBackdateDays(date, today);
+  if (backdateDays > cfg.hardBackdateDays) {
+    throw new Error(
+      `Payment date cannot be more than ${cfg.hardBackdateDays} days in the past`
+    );
+  }
+  return { today, backdateDays, policy: cfg };
+}
+
+async function assertUniqueReferenceNo(referenceNo, loanApplicationId, { excludePunchId = null } = {}) {
+  const ref = String(referenceNo || '').trim();
+  if (!ref) return;
+
+  const punchParams = [loanApplicationId, ref];
+  let punchSql = `
+    SELECT id, status FROM ${TABLES.COLLECTION_PUNCHES}
+    WHERE loan_application_id = ?
+      AND reference_no = ?
+      AND status IN ('pending_approval', 'approved')`;
+  if (excludePunchId) {
+    punchSql += ' AND id != ?';
+    punchParams.push(excludePunchId);
+  }
+  punchSql += ' LIMIT 1';
+  const existingPunch = await db.query(punchSql, punchParams).catch(() => null);
+  if (existingPunch) {
+    throw new Error(
+      `Duplicate reference / UTR already used on collection punch #${existingPunch.id} (${existingPunch.status})`
+    );
+  }
+
+  const existingPart = await db.query(
+    `SELECT id FROM tbl_part_payments
+     WHERE loan_application_id = ?
+       AND reference_no = ?
+       AND status IN ('recorded', 'allocated')
+     LIMIT 1`,
+    [loanApplicationId, ref]
+  ).catch(() => null);
+  if (existingPart) {
+    throw new Error(`Duplicate reference / UTR already used on part payment #${existingPart.id}`);
+  }
+}
+
 async function getApprovedSettlement(loanApplicationId) {
   return db.query(
     `SELECT id, proposed_settlement_amount, original_due_amount, status
@@ -99,8 +176,10 @@ async function getApprovedSettlement(loanApplicationId) {
   );
 }
 
-async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
-  if (!isValidDateString(asOfDate)) throw new Error('Invalid collection date');
+async function getPrefill(loanApplicationId, asOfDate = getDbDate(), options = {}) {
+  const today = getDbDate();
+  const requestedDate = asOfDate == null || asOfDate === '' ? today : String(asOfDate).slice(0, 10);
+  if (!isValidDateString(requestedDate)) throw new Error('Invalid collection date');
 
   const loan = await db.query(
     `SELECT la.id, la.lead_id, la.loan_account_number, la.application_status, la.user_id,
@@ -119,6 +198,17 @@ async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
     throw new Error('Collection punch is only available for disbursed loans');
   }
 
+  const datesBlocked = options.adminId
+    ? await adminHasPaymentDatesBlocked(options.adminId)
+    : Boolean(options.datesBlocked);
+  const policy = await getCollectionPaymentPolicy();
+  await assertValidCollectionDate(requestedDate, {
+    disbursedAt: loan.disbursed_at,
+    datesBlocked,
+    policy,
+  });
+  const asOfDateResolved = requestedDate;
+
   const pendingRep = await db.query(
     `SELECT id, amount, COALESCE(penalty_component, 0) AS penalty_component, status, due_date,
             utr_number, screenshot_path, payment_date,
@@ -127,7 +217,7 @@ async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
      WHERE loan_application_id = ? AND status IN ('pending', 'under_review')
      ORDER BY due_date ASC, id ASC
      LIMIT 1`,
-    [asOfDate, loanApplicationId]
+    [asOfDateResolved, loanApplicationId]
   );
   if (!pendingRep) throw new Error('No pending repayment found for this loan');
 
@@ -177,7 +267,7 @@ async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
     disbursedAt: loan.disbursed_at,
     paidAmount: num(paidAgg?.paid_amount),
     totalPenalty: num(paidAgg?.total_penalty),
-    asOfDate,
+    asOfDate: asOfDateResolved,
     applicationStatus: loan.application_status,
     lastPaidAt: paidAgg?.last_paid_at || null,
   });
@@ -187,7 +277,7 @@ async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
      WHERE loan_application_id = ? AND status IN ('pending', 'under_review')`,
     [loanApplicationId]
   );
-  const isHistoricalCollection = asOfDate < getDbDate();
+  const isHistoricalCollection = asOfDateResolved < today;
   const pricingRepayments = isHistoricalCollection
     ? unpaidReps.map((repayment) => ({ ...repayment, penalty_component: 0 }))
     : unpaidReps;
@@ -195,10 +285,12 @@ async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
     earlySettlementAmount: early.earlySettlementAmount,
     repayments: pricingRepayments,
     partPayments,
-    asOfDate,
+    asOfDate: asOfDateResolved,
   });
   const amountPayableAsOfToday = num(payableToday.amount);
   const balance = payableToday.balance;
+  const backdateDays = computeBackdateDays(asOfDateResolved, today);
+  const disbursedDate = toDateString(loan.disbursed_at);
   const emiPenalty = isHistoricalCollection
     ? realTimePenalty
     : Math.max(storedPenalty, realTimePenalty);
@@ -268,7 +360,19 @@ async function getPrefill(loanApplicationId, asOfDate = getDbDate()) {
     maxAmount: totalOutstanding,
     principalOutstanding: settlement.principalOutstanding,
     penaltyOutstanding: settlement.penaltyOutstanding,
-    collectionDate: asOfDate,
+    collectionDate: asOfDateResolved,
+    recordingDate: today,
+    paymentDateEditable: !datesBlocked,
+    minCollectionDate: disbursedDate || null,
+    maxCollectionDate: today,
+    softBackdateDays: policy.softBackdateDays,
+    hardBackdateDays: policy.hardBackdateDays,
+    backdateDays,
+    requiresElevatedApproval: requiresElevatedApproval({
+      amount: amountPayableAsOfToday,
+      backdateDays,
+      policy,
+    }),
     dueDate: pendingRep.due_date,
     allowedCollectionTypes,
     customerProof,
@@ -318,10 +422,11 @@ async function submitPunch({
   const amount = num(collectedAmount);
   if (amount <= 0) throw new Error('Collected amount must be greater than zero');
 
-  const date = collectionDate || new Date().toISOString().slice(0, 10);
-  if (!isValidDateString(date)) throw new Error('Invalid collection date');
+  if (!collectionDate) throw new Error('Collection / payment date is required');
+  const date = String(collectionDate).slice(0, 10);
 
-  const prefill = await getPrefill(loanApplicationId, date);
+  const prefill = await getPrefill(loanApplicationId, date, { adminId });
+  await assertUniqueReferenceNo(ref, loanApplicationId);
   if (Number(repaymentId) !== Number(prefill.repaymentId)) {
     throw new Error('Repayment mismatch — refresh and try again');
   }
@@ -394,6 +499,15 @@ async function submitPunch({
   }
 
   const now = getDbTimestamp();
+  const backdateDays = Number(prefill.backdateDays || 0);
+  const elevated = requiresElevatedApproval({
+    amount,
+    backdateDays,
+    policy: {
+      managerApproveMaxAmount: (await getCollectionPaymentPolicy()).managerApproveMaxAmount,
+      managerApproveMaxBackdateDays: (await getCollectionPaymentPolicy()).managerApproveMaxBackdateDays,
+    },
+  });
   const punchRow = {
     loan_application_id: loanApplicationId,
     repayment_id: repaymentId,
@@ -409,6 +523,8 @@ async function submitPunch({
     status: 'pending_approval',
     requested_by: adminId,
     requested_at: now,
+    requires_elevated_approval: elevated ? 1 : 0,
+    backdate_days: backdateDays,
   };
   if (penaltyWaiverId) {
     punchRow.penalty_waiver_id = penaltyWaiverId;
@@ -418,13 +534,47 @@ async function submitPunch({
   try {
     insert = await db.insert(TABLES.COLLECTION_PUNCHES, punchRow);
   } catch (insErr) {
-    if (penaltyWaiverId && String(insErr.message || '').includes('penalty_waiver_id')) {
+    const msg = String(insErr.message || '');
+    if (penaltyWaiverId && msg.includes('penalty_waiver_id')) {
       delete punchRow.penalty_waiver_id;
+      try {
+        insert = await db.insert(TABLES.COLLECTION_PUNCHES, punchRow);
+      } catch (retryErr) {
+        if (String(retryErr.message || '').includes('requires_elevated_approval')
+          || String(retryErr.message || '').includes('backdate_days')) {
+          delete punchRow.requires_elevated_approval;
+          delete punchRow.backdate_days;
+          insert = await db.insert(TABLES.COLLECTION_PUNCHES, punchRow);
+        } else {
+          throw retryErr;
+        }
+      }
+    } else if (msg.includes('requires_elevated_approval') || msg.includes('backdate_days')) {
+      delete punchRow.requires_elevated_approval;
+      delete punchRow.backdate_days;
       insert = await db.insert(TABLES.COLLECTION_PUNCHES, punchRow);
     } else {
       throw insErr;
     }
   }
+
+  await eventService.recordEvent({
+    eventType: 'COLLECTION_PUNCH_SUBMITTED',
+    targetTable: TABLES.COLLECTION_PUNCHES,
+    targetId: insert.insertId,
+    adminId,
+    payload: {
+      loanApplicationId,
+      repaymentId,
+      collectionType: type,
+      collectionDate: date,
+      recordingAt: now,
+      amount,
+      referenceNo: ref,
+      backdateDays,
+      requiresElevatedApproval: elevated,
+    },
+  });
 
   if (type !== 'settlement') {
     await db.update(
@@ -542,16 +692,18 @@ async function approveFullPayment(punch, punchId, adminId, connection) {
   const accruedPenaltyPaid = Math.min(penaltyDue, lateCharge);
   const unaccruedPenaltyPaid = Math.round((lateCharge - accruedPenaltyPaid) * 100) / 100;
 
-  const now = getDbTimestamp();
-  const paidAt = historicalPayment && paymentDate
-    ? `${paymentDate} 00:00:00`
-    : now;
+  const { paidAt } = resolvePaymentTimestamps(paymentDate);
   await connection.execute(
     `UPDATE ${TABLES.REPAYMENTS}
-     SET status = 'paid', paid_at = ?, payment_mode = ?, penalty_component = ?
+     SET status = 'paid',
+         paid_at = ?,
+         payment_date = ?,
+         payment_mode = ?,
+         penalty_component = ?
      WHERE id = ?`,
     [
       paidAt,
+      paymentDate,
       toRepaymentPaymentMode(punch.payment_mode),
       lateCharge,
       punch.repayment_id,
@@ -715,6 +867,7 @@ async function approvePrepayment(punch, punchId, adminId) {
   }
 
   const now = getDbTimestamp();
+  const { paymentDate, paidAt } = resolvePaymentTimestamps(punch.collection_date);
   let principalComponent = amountPaid;
   let interestComponent = 0;
   const connection = await db.beginTransaction();
@@ -745,6 +898,8 @@ async function approvePrepayment(punch, punchId, adminId) {
     // Keep the original scheduled `amount` and do not rewrite loan
     // total_repayment_amount / interest_amount — those are contract due figures
     // for Account 360 Expected repayment.
+    // Persist business payment_date / historical paid_at from collection_date so
+    // interest and MIS use the customer's actual payment day, not entry day.
     await connection.execute(
       `UPDATE ${TABLES.REPAYMENTS}
        SET status = 'paid',
@@ -752,12 +907,14 @@ async function approvePrepayment(punch, punchId, adminId) {
            interest_component = ?,
            penalty_component = 0,
            paid_at = COALESCE(paid_at, ?),
+           payment_date = COALESCE(payment_date, ?),
            payment_mode = COALESCE(payment_mode, ?)
        WHERE id = ? AND status != 'paid'`,
       [
         principalComponent,
         interestComponent,
-        now,
+        paidAt,
+        paymentDate,
         toRepaymentPaymentMode(punch.payment_mode),
         punch.repayment_id,
       ]
@@ -770,9 +927,10 @@ async function approvePrepayment(punch, punchId, adminId) {
            principal_component = 0,
            interest_component = 0,
            penalty_component = 0,
-           paid_at = COALESCE(paid_at, ?)
+           paid_at = COALESCE(paid_at, ?),
+           payment_date = COALESCE(payment_date, ?)
        WHERE loan_application_id = ? AND id != ? AND status != 'paid'`,
-      [now, punch.loan_application_id, punch.repayment_id]
+      [paidAt, paymentDate, punch.loan_application_id, punch.repayment_id]
     );
 
     await connection.execute(
@@ -884,7 +1042,8 @@ async function updatePunch(punchId, adminId, updates = {}) {
   if (!(nextAmount > 0)) throw new Error('Collected amount must be greater than zero');
   if (!isValidDateString(nextDate)) throw new Error('Invalid collection date');
 
-  const prefill = await getPrefill(punch.loan_application_id, nextDate);
+  const prefill = await getPrefill(punch.loan_application_id, nextDate, { adminId });
+  await assertUniqueReferenceNo(nextRef, punch.loan_application_id, { excludePunchId: punchId });
   if (Number(punch.repayment_id) !== Number(prefill.repaymentId)) {
     throw new Error('Repayment mismatch — refresh and try again');
   }
@@ -950,6 +1109,13 @@ async function updatePunch(punchId, adminId, updates = {}) {
     }
   }
 
+  const policy = await getCollectionPaymentPolicy();
+  const backdateDays = Number(prefill.backdateDays || 0);
+  const elevated = requiresElevatedApproval({
+    amount: nextAmount,
+    backdateDays,
+    policy,
+  });
   const patch = {
     collected_amount: nextAmount,
     reference_amount: prefill.referenceAmount,
@@ -960,6 +1126,8 @@ async function updatePunch(punchId, adminId, updates = {}) {
     collection_type: nextType,
     settlement_request_id: settlementId,
     remarks: nextRemarks,
+    requires_elevated_approval: elevated ? 1 : 0,
+    backdate_days: backdateDays,
   };
   if (penaltyWaiverId) {
     patch.penalty_waiver_id = penaltyWaiverId;
@@ -971,8 +1139,30 @@ async function updatePunch(punchId, adminId, updates = {}) {
       'pending_approval',
     ]);
   } catch (updErr) {
-    if (penaltyWaiverId && String(updErr.message || '').includes('penalty_waiver_id')) {
+    const msg = String(updErr.message || '');
+    if (penaltyWaiverId && msg.includes('penalty_waiver_id')) {
       delete patch.penalty_waiver_id;
+      try {
+        await db.update(TABLES.COLLECTION_PUNCHES, patch, 'id = ? AND status = ?', [
+          punchId,
+          'pending_approval',
+        ]);
+      } catch (retryErr) {
+        if (String(retryErr.message || '').includes('requires_elevated_approval')
+          || String(retryErr.message || '').includes('backdate_days')) {
+          delete patch.requires_elevated_approval;
+          delete patch.backdate_days;
+          await db.update(TABLES.COLLECTION_PUNCHES, patch, 'id = ? AND status = ?', [
+            punchId,
+            'pending_approval',
+          ]);
+        } else {
+          throw retryErr;
+        }
+      }
+    } else if (msg.includes('requires_elevated_approval') || msg.includes('backdate_days')) {
+      delete patch.requires_elevated_approval;
+      delete patch.backdate_days;
       await db.update(TABLES.COLLECTION_PUNCHES, patch, 'id = ? AND status = ?', [
         punchId,
         'pending_approval',
@@ -982,6 +1172,29 @@ async function updatePunch(punchId, adminId, updates = {}) {
     }
   }
 
+  await eventService.recordEvent({
+    eventType: 'COLLECTION_PUNCH_UPDATED',
+    targetTable: TABLES.COLLECTION_PUNCHES,
+    targetId: punchId,
+    adminId,
+    payload: {
+      before: {
+        amount: num(punch.collected_amount),
+        collectionDate: punch.collection_date,
+        collectionType: punch.collection_type,
+        referenceNo: punch.reference_no,
+      },
+      after: {
+        amount: nextAmount,
+        collectionDate: nextDate,
+        collectionType: nextType,
+        referenceNo: nextRef,
+        backdateDays,
+        requiresElevatedApproval: elevated,
+      },
+    },
+  });
+
   return {
     punchId,
     status: 'pending_approval',
@@ -990,7 +1203,27 @@ async function updatePunch(punchId, adminId, updates = {}) {
   };
 }
 
-async function approvePunch(punchId, adminId) {
+async function assertPunchApproverAllowed(punch, { isElevatedChecker = false } = {}) {
+  const policy = await getCollectionPaymentPolicy();
+  const backdateDays = punch.backdate_days != null
+    ? Number(punch.backdate_days)
+    : computeBackdateDays(punch.collection_date, getDbDate());
+  const elevated = punch.requires_elevated_approval != null
+    ? Boolean(Number(punch.requires_elevated_approval))
+    : requiresElevatedApproval({
+      amount: num(punch.collected_amount || punch.reference_amount),
+      backdateDays,
+      policy,
+    });
+  if (elevated && !isElevatedChecker) {
+    throw new Error(
+      'This backdated or high-value collection requires elevated approval (operations manager / admin)'
+    );
+  }
+  return { elevated, backdateDays };
+}
+
+async function approvePunch(punchId, adminId, options = {}) {
   const punch = await db.query(
     `SELECT cp.*, r.user_id, r.amount, r.penalty_component, r.loan_application_id, r.due_date
      FROM ${TABLES.COLLECTION_PUNCHES} cp
@@ -999,6 +1232,10 @@ async function approvePunch(punchId, adminId) {
     [punchId]
   );
   if (!punch) throw new Error('Pending collection punch not found');
+
+  await assertPunchApproverAllowed(punch, {
+    isElevatedChecker: Boolean(options.isElevatedChecker),
+  });
 
   const earlierPending = await db.query(
     `SELECT id, reference_no, collected_amount, requested_at
@@ -1085,6 +1322,8 @@ async function approvePunch(punchId, adminId) {
         penaltyWaiverId: waiverId,
         referenceNo: punch.reference_no,
         amount: num(punch.collected_amount),
+        collectionDate: punch.collection_date,
+        recordingAt: punch.requested_at,
         closed: Boolean(closeResult.closed),
       },
     });
@@ -1133,6 +1372,8 @@ async function approvePunch(punchId, adminId) {
         settlementRequestId,
         referenceNo: punch.reference_no,
         amount: num(punch.collected_amount),
+        collectionDate: punch.collection_date,
+        recordingAt: punch.requested_at,
       },
     });
 
@@ -1164,6 +1405,8 @@ async function approvePunch(punchId, adminId) {
         referenceNo: punch.reference_no,
         amount: num(punch.collected_amount),
         partPaymentId: partResult.partPaymentId,
+        collectionDate: punch.collection_date,
+        recordingAt: punch.requested_at,
       },
     });
 
@@ -1199,6 +1442,9 @@ async function approvePunch(punchId, adminId) {
         collectionType: 'prepayment',
         referenceNo: punch.reference_no,
         amount: num(punch.collected_amount),
+        collectionDate: punch.collection_date,
+        recordingAt: punch.requested_at,
+        paymentDate: toDateString(punch.collection_date),
       },
     });
 
@@ -1249,6 +1495,9 @@ async function approvePunch(punchId, adminId) {
       referenceNo: punch.reference_no,
       amount: num(punch.collected_amount || punch.reference_amount),
       collectionType: 'full_payment',
+      collectionDate: punch.collection_date,
+      recordingAt: punch.requested_at,
+      paymentDate: toDateString(punch.collection_date),
     },
   });
 
@@ -1296,6 +1545,21 @@ async function rejectPunch(punchId, adminId, reason) {
       [punch.repayment_id, 'under_review']
     );
   }
+
+  await eventService.recordEvent({
+    eventType: 'COLLECTION_PUNCH_REJECTED',
+    targetTable: TABLES.COLLECTION_PUNCHES,
+    targetId: punchId,
+    adminId,
+    payload: {
+      loanApplicationId: punch.loan_application_id,
+      collectionType: punch.collection_type,
+      collectionDate: punch.collection_date,
+      recordingAt: punch.requested_at,
+      amount: num(punch.collected_amount),
+      reason: String(reason).trim(),
+    },
+  });
 
   await clearReportingCaches();
 
@@ -1367,6 +1631,10 @@ module.exports = {
   approvePunch,
   rejectPunch,
   reverseApprovedPunch,
+  assertValidCollectionDate,
+  assertUniqueReferenceNo,
+  resolvePaymentTimestamps,
+  assertPunchApproverAllowed,
   normalizeCollectionType,
   normalizePaymentMode,
 };

@@ -203,6 +203,14 @@ router.post('/punch/:id/approve', collectionController.approveCollectionPunch);
 router.post('/punch/:id/reject', collectionController.rejectCollectionPunch);
 
 // ==========================================
+// TARGETS / RISK
+// ==========================================
+
+router.get('/targets', collectionController.listCollectionTargets);
+router.post('/targets', collectionController.upsertCollectionTarget);
+router.get('/risk/:loanApplicationId', collectionController.getCustomerRisk);
+
+// ==========================================
 // BUREAU REPORTING ROUTES
 // ==========================================
 

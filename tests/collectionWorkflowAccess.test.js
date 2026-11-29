@@ -94,12 +94,22 @@ describe('collection scope', () => {
 
   test('a collection executive can record a payment and cannot approve it', () => {
     const auth = read('modules/collection/utils/settlementAuth.js');
-    const maker = auth.slice(auth.indexOf('COLLECTION_PUNCH_MAKER_ROLES'), auth.indexOf('function normalizeRoleCode'));
-    const checker = auth.slice(auth.indexOf('SETTLEMENT_CHECKER_ROLES'), auth.indexOf('SETTLEMENT_MAKER_ROLES'));
+    const maker = auth.slice(auth.indexOf('COLLECTION_PUNCH_MAKER_ROLES'), auth.indexOf('/** Managers may approve'));
+    const punchChecker = auth.slice(
+      auth.indexOf('COLLECTION_PUNCH_CHECKER_ROLES'),
+      auth.indexOf('COLLECTION_PUNCH_ELEVATED_CHECKER_ROLES')
+    );
+    const elevated = auth.slice(
+      auth.indexOf('COLLECTION_PUNCH_ELEVATED_CHECKER_ROLES'),
+      auth.indexOf('function normalizeRoleCode')
+    );
     expect(maker).toMatch(/collection_executive/);
-    expect(checker).not.toMatch(/collection_executive/);
+    expect(punchChecker).toMatch(/collection_manager/);
+    expect(punchChecker).not.toMatch(/collection_executive/);
+    expect(elevated).not.toMatch(/collection_manager/);
     expect(auth).toMatch(/function isCollectionPunchMaker[\s\S]*COLLECTION_PUNCH_MAKER_ROLES/);
-    expect(auth).toMatch(/function isCollectionPunchChecker[\s\S]*SETTLEMENT_CHECKER_ROLES/);
+    expect(auth).toMatch(/function isCollectionPunchChecker[\s\S]*COLLECTION_PUNCH_CHECKER_ROLES/);
+    expect(auth).toMatch(/function isCollectionPunchElevatedChecker[\s\S]*COLLECTION_PUNCH_ELEVATED_CHECKER_ROLES/);
   });
 });
 
@@ -122,9 +132,9 @@ describe('admin except role management', () => {
     expect(routes).toMatch(/router\.delete\('\/users\/:id', authenticate, superAdminOnly/);
     expect(routes).toMatch(/router\.get\('\/', authenticate, staffDirectoryRead/);
     expect(routes).toMatch(/router\.get\('\/:id', authenticate, staffDirectoryRead/);
-    expect(routes).toMatch(/router\.post\('\/', authenticate, superAdminOnly/);
-    expect(routes).toMatch(/router\.put\('\/:id', authenticate, superAdminOnly/);
-    expect(routes).toMatch(/router\.delete\('\/:id', authenticate, superAdminOnly/);
+    expect(routes).toMatch(/router\.post\('\/', authenticate, operatorAdminOnly/);
+    expect(routes).toMatch(/router\.put\('\/:id', authenticate, operatorAdminOnly/);
+    expect(routes).toMatch(/router\.delete\('\/:id', authenticate, operatorAdminOnly/);
     expect(routes).toMatch(/orgAdminBlockedFromSuperAdmin/);
   });
 });

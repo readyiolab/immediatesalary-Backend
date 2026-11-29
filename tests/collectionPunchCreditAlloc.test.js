@@ -23,8 +23,32 @@ jest.mock('../services/finance/ledgerService', () => ({
 }));
 jest.mock('../services/audit/eventService', () => ({ recordEvent: jest.fn(async () => true) }));
 jest.mock('../middleware/cacheMiddleware', () => ({ clearCache: jest.fn(async () => true) }));
+jest.mock('../modules/collection/services/penaltyWaiverService', () => ({
+  getApprovedWaiver: jest.fn(async () => null),
+  applyPenaltyWaiverPayment: jest.fn(async () => ({ closed: false })),
+}));
+jest.mock('../modules/collection/services/collectionPaymentPolicy', () => {
+  const actual = jest.requireActual('../modules/collection/services/collectionPaymentPolicy');
+  return {
+    ...actual,
+    getCollectionPaymentPolicy: jest.fn(async () => ({
+      softBackdateDays: 30,
+      hardBackdateDays: 365,
+      managerApproveMaxAmount: 500000,
+      managerApproveMaxBackdateDays: 30,
+    })),
+    adminHasPaymentDatesBlocked: jest.fn(async () => false),
+    clearCollectionPaymentPolicyCache: jest.fn(),
+  };
+});
+jest.mock('../modules/admin/services/roles/permissionService', () => ({
+  permissionService: {
+    getEffectivePermissionsForAdmin: jest.fn(async () => ({ permissions: [] })),
+  },
+}));
 
 const collectionPunchService = require('../modules/collection/services/collectionPunchService');
+const { getDbDate } = require('../utils/common/helpers');
 
 function basePunch(overrides = {}) {
   return {
@@ -49,12 +73,29 @@ function basePunch(overrides = {}) {
 }
 
 describe('collectionPunchService approve flow', () => {
+  function mockApproveQueries(punch) {
+    db.query = jest.fn(async (sql) => {
+      const text = String(sql);
+      if (text.includes('JOIN') && text.includes('tbl_repayments') && text.includes('pending_approval')) {
+        return punch;
+      }
+      if (text.includes('Approve earlier') || (text.includes('pending_approval') && text.includes('requested_at'))) {
+        return null;
+      }
+      if (text.includes('tbl_part_payments')) {
+        return null;
+      }
+      return null;
+    });
+    db.queryAll = jest.fn(async () => []);
+  }
+
   beforeEach(() => {
     jest.clearAllMocks();
     const connection = {
       execute: jest.fn(async () => [{ insertId: 22 }, { affectedRows: 1 }]),
     };
-    db.query = jest.fn(async () => basePunch());
+    mockApproveQueries(basePunch({ collection_date: getDbDate() }));
     db.update = jest.fn(async () => ({ affectedRows: 1 }));
     db.beginTransaction = jest.fn(async () => connection);
     db.commit = jest.fn(async () => true);
@@ -62,7 +103,7 @@ describe('collectionPunchService approve flow', () => {
   });
 
   test('approvePunch closes loan after full payment approval', async () => {
-    const result = await collectionPunchService.approvePunch(1, 5);
+    const result = await collectionPunchService.approvePunch(1, 5, { isElevatedChecker: true });
 
     expect(result.status).toBe('approved');
     expect(result.collectionType).toBe('full_payment');
@@ -79,14 +120,15 @@ describe('collectionPunchService approve flow', () => {
       execute: jest.fn(async () => [{ affectedRows: 1 }]),
     };
     db.beginTransaction = jest.fn(async () => connection);
-    db.query = jest.fn(async () => basePunch({
+    mockApproveQueries(basePunch({
       collected_amount: 40392,
       reference_amount: 39600,
       amount: 39600,
       penalty_component: 0,
+      collection_date: getDbDate(),
     }));
 
-    await collectionPunchService.approvePunch(1, 5);
+    await collectionPunchService.approvePunch(1, 5, { isElevatedChecker: true });
 
     const { postings } = ledgerService.postBalancedEntry.mock.calls[0][0];
     const debit = postings.reduce((s, p) => s + (p.debit || 0), 0);
@@ -102,7 +144,7 @@ describe('collectionPunchService approve flow', () => {
     const repaymentUpdate = connection.execute.mock.calls.find((call) =>
       String(call[0]).includes("status = 'paid'") && String(call[0]).includes('penalty_component = ?')
     );
-    expect(repaymentUpdate[1][2]).toBe(792);
+    expect(repaymentUpdate[1][3]).toBe(792);
   });
 
   test('approvePunch honors a due-date payment recorded after penalty accrued', async () => {
@@ -111,30 +153,35 @@ describe('collectionPunchService approve flow', () => {
       execute: jest.fn(async () => [{ affectedRows: 1 }]),
     };
     db.beginTransaction = jest.fn(async () => connection);
-    db.query = jest.fn(async () => basePunch({
-      collection_date: new Date('2026-02-01T00:00:00.000Z'),
-      due_date: new Date('2026-02-01T00:00:00.000Z'),
+    mockApproveQueries(basePunch({
+      collection_date: '2026-02-01',
+      due_date: '2026-02-01',
       collected_amount: 10000,
       amount: 10000,
       penalty_component: 500,
     }));
 
-    await collectionPunchService.approvePunch(1, 5);
+    await collectionPunchService.approvePunch(1, 5, { isElevatedChecker: true });
 
     const repaymentUpdate = connection.execute.mock.calls.find((call) =>
       String(call[0]).includes("status = 'paid'") && String(call[0]).includes('penalty_component = ?')
     );
     expect(repaymentUpdate[1][0]).toBe('2026-02-01 00:00:00');
-    expect(repaymentUpdate[1][2]).toBe(0);
+    expect(repaymentUpdate[1][1]).toBe('2026-02-01');
+    expect(repaymentUpdate[1][3]).toBe(0);
     const { postings } = ledgerService.postBalancedEntry.mock.calls[0][0];
     expect(postings.some((posting) => posting.accountName === 'Interest_Receivable')).toBe(false);
     expect(postings.some((posting) => posting.accountName === 'Interest_Income')).toBe(false);
   });
 
   test('approvePunch routes part_payment through part allocation', async () => {
-    db.query = jest.fn(async () => basePunch({ collection_type: 'part_payment', collected_amount: 2000 }));
+    mockApproveQueries(basePunch({
+      collection_type: 'part_payment',
+      collected_amount: 2000,
+      collection_date: getDbDate(),
+    }));
 
-    const result = await collectionPunchService.approvePunch(1, 5);
+    const result = await collectionPunchService.approvePunch(1, 5, { isElevatedChecker: true });
 
     expect(result.status).toBe('approved');
     expect(result.collectionType).toBe('part_payment');
@@ -159,16 +206,17 @@ describe('collectionPunchService approve flow', () => {
       }),
     };
     db.beginTransaction = jest.fn(async () => connection);
-    db.query = jest.fn(async () => basePunch({
+    mockApproveQueries(basePunch({
       collection_type: 'prepayment',
       collected_amount: 34500,
       reference_amount: 36300,
       amount: 36300,
       repayment_id: 7,
       loan_application_id: 32,
+      collection_date: '2026-03-01',
     }));
 
-    const result = await collectionPunchService.approvePunch(1, 5);
+    const result = await collectionPunchService.approvePunch(1, 5, { isElevatedChecker: true });
     const updates = connection.execute.mock.calls.map((call) => String(call[0]));
     const repaymentUpdate = connection.execute.mock.calls.find((call) =>
       String(call[0]).includes('UPDATE')
@@ -181,20 +229,38 @@ describe('collectionPunchService approve flow', () => {
     // Cash split on components only — leave schedule amount and contract total intact
     expect(repaymentUpdate[1][0]).toBe(30000);
     expect(repaymentUpdate[1][1]).toBe(4500);
+    expect(repaymentUpdate[1][2]).toBe('2026-03-01 00:00:00');
+    expect(repaymentUpdate[1][3]).toBe('2026-03-01');
+    expect(String(repaymentUpdate[0])).toMatch(/payment_date/);
     expect(String(repaymentUpdate[0])).not.toMatch(/amount\s*=\s*\?/);
     expect(updates.some((sql) => sql.includes('total_repayment_amount'))).toBe(false);
     expect(db.commit).toHaveBeenCalled();
   });
 
+  test('approvePunch blocks collection manager on elevated backdated punches', async () => {
+    mockApproveQueries(basePunch({
+      collection_type: 'prepayment',
+      collected_amount: 10000,
+      requires_elevated_approval: 1,
+      backdate_days: 45,
+      collection_date: '2026-01-01',
+    }));
+
+    await expect(
+      collectionPunchService.approvePunch(1, 5, { isElevatedChecker: false })
+    ).rejects.toThrow(/elevated approval/i);
+  });
+
   test('approvePunch routes settlement through recordSettlementPayment', async () => {
     const collectionService = require('../modules/collection/services/collectionService');
-    db.query = jest.fn(async () => basePunch({
+    mockApproveQueries(basePunch({
       collection_type: 'settlement',
       collected_amount: 8000,
       settlement_request_id: 9,
+      collection_date: getDbDate(),
     }));
 
-    const result = await collectionPunchService.approvePunch(1, 5);
+    const result = await collectionPunchService.approvePunch(1, 5, { isElevatedChecker: true });
 
     expect(result.status).toBe('approved');
     expect(result.collectionType).toBe('settlement');
@@ -221,6 +287,10 @@ describe('collectionPunchService submit validation', () => {
           user_id: 12,
           borrower_name: 'Test User',
           mobile: '9999999999',
+          disbursed_at: '2026-01-15',
+          approved_amount: 10000,
+          principal_amount: 10000,
+          applied_interest_rate_daily: 0.1,
         };
       }
       if (String(sql).includes('tbl_repayments')) {
@@ -298,6 +368,119 @@ describe('collectionPunchService submit validation', () => {
       collectedAmount: 10000,
       collectionDate: '2026-02-01',
     });
+  });
+
+  test('submitPunch requires an explicit payment date', async () => {
+    await expect(
+      collectionPunchService.submitPunch({
+        loanApplicationId: 50,
+        repaymentId: 7,
+        referenceNo: 'UTR1234',
+        paymentMode: 'UPI',
+        collectedAmount: 10000,
+        collectionDate: '',
+        collectionType: 'full_payment',
+        proofUrl: 'https://cdn.example/proof.jpg',
+        adminId: 1,
+      })
+    ).rejects.toThrow(/payment date is required/i);
+  });
+
+  test('submitPunch rejects future payment dates', async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 2);
+    const future = tomorrow.toISOString().slice(0, 10);
+    await expect(
+      collectionPunchService.submitPunch({
+        loanApplicationId: 50,
+        repaymentId: 7,
+        referenceNo: 'UTR9999',
+        paymentMode: 'UPI',
+        collectedAmount: 10000,
+        collectionDate: future,
+        collectionType: 'full_payment',
+        proofUrl: 'https://cdn.example/proof.jpg',
+        adminId: 1,
+      })
+    ).rejects.toThrow(/cannot be in the future/i);
+  });
+
+  test('submitPunch rejects payment date before disbursement', async () => {
+    await expect(
+      collectionPunchService.submitPunch({
+        loanApplicationId: 50,
+        repaymentId: 7,
+        referenceNo: 'UTR8888',
+        paymentMode: 'UPI',
+        collectedAmount: 10000,
+        collectionDate: '2026-01-01',
+        collectionType: 'full_payment',
+        proofUrl: 'https://cdn.example/proof.jpg',
+        adminId: 1,
+      })
+    ).rejects.toThrow(/before disbursement/i);
+  });
+
+  test('submitPunch rejects duplicate reference numbers', async () => {
+    db.query = jest.fn(async (sql) => {
+      const text = String(sql);
+      if (text.includes('tbl_loan_applications')) {
+        return {
+          id: 50,
+          application_status: 'disbursed',
+          user_id: 12,
+          disbursed_at: '2026-01-15',
+          approved_amount: 10000,
+          principal_amount: 10000,
+          applied_interest_rate_daily: 0.1,
+        };
+      }
+      if (text.includes('tbl_repayments') && text.includes('DATEDIFF')) {
+        return {
+          id: 7,
+          amount: 10000,
+          penalty_component: 0,
+          status: 'pending',
+          due_date: '2026-02-01',
+          days_overdue: 0,
+        };
+      }
+      if (text.includes('tbl_collection_punches') && text.includes('reference_no = ?')) {
+        return { id: 44, status: 'approved' };
+      }
+      if (text.includes('tbl_collection_punches') && text.includes('pending_approval')) {
+        return null;
+      }
+      if (text.includes('tbl_repayments')) {
+        return { paid_amount: 0, total_penalty: 0, last_paid_at: null };
+      }
+      return null;
+    });
+
+    await expect(
+      collectionPunchService.submitPunch({
+        loanApplicationId: 50,
+        repaymentId: 7,
+        referenceNo: 'DUPEREF1',
+        paymentMode: 'UPI',
+        collectedAmount: 10000,
+        collectionDate: getDbDate(),
+        collectionType: 'full_payment',
+        proofUrl: 'https://cdn.example/proof.jpg',
+        adminId: 1,
+      })
+    ).rejects.toThrow(/Duplicate reference/i);
+  });
+});
+
+describe('collection payment date helpers', () => {
+  test('resolvePaymentTimestamps uses historical paid_at for backdated dates', () => {
+    const result = collectionPunchService.resolvePaymentTimestamps('2026-03-01');
+    expect(result.paymentDate).toBe('2026-03-01');
+    if (getDbDate() > '2026-03-01') {
+      expect(result.paidAt).toBe('2026-03-01 00:00:00');
+      expect(result.historical).toBe(true);
+    }
   });
 });
 
