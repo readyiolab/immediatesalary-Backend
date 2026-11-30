@@ -28,6 +28,8 @@ const productionEnv = {
   PORT: 5002,
   LOG_LEVEL: 'info',
   CACHE_ENABLED: 'true',
+  // Fail-open for CRIF Credit Analytics in production PM2; credentials still come from .env
+  DIGITAP_CREDIT_LIVE_ENABLED: 'true',
 };
 
 const developmentEnv = {

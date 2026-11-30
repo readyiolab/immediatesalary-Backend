@@ -32,6 +32,7 @@
     "verify:pdf": "node scripts/verify-pdf-health.js",
     "smsgw:check": "node scripts/check-smsgw-config.js",
     "smsgw:test": "node scripts/test-smsgw-otp.js",
+    "digitap:ensure-credit-live": "node scripts/ensure-digitap-credit-live.js",
     "puppeteer:install": "npx puppeteer browsers install chrome",
     "ci:prod": "PUPPETEER_SKIP_DOWNLOAD=true npm ci",
     "audit:ci": "node scripts/audit-ci.js",
