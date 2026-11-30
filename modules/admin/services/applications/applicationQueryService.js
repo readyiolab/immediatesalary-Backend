@@ -659,7 +659,7 @@ module.exports = {
     );
 
     const companyInfo = {
-      accountName: process.env.COMPANY_ACCOUNT_NAME || 'Lendigo Microcare',
+      accountName: process.env.COMPANY_ACCOUNT_NAME || 'LENDIGO MICROCARE FOUNDATION',
       upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay',
     };
 
@@ -682,7 +682,7 @@ module.exports = {
       if (companyInfo.upiId && status !== 'paid') {
         const params = new URLSearchParams({
           pa: companyInfo.upiId,
-          pn: companyInfo.accountName || 'Lendigo Microcare',
+          pn: companyInfo.accountName || 'LENDIGO MICROCARE FOUNDATION',
           tr: upiReference,
           tn: `EMI ${r.emi_number} - ${publicLoanRef(loan) || loan.id}`,
           am: totalAmount.toFixed(3),

@@ -80,11 +80,11 @@ exports.receipt = async (req, res) => {
 exports.companyPaymentInfo = async (_req, res) => {
   try {
     const data = {
-      bankName: process.env.COMPANY_BANK_NAME || 'Bank of Baroda',
-      accountName: process.env.COMPANY_ACCOUNT_NAME || 'Lendigo Microcare',
-      accountNumber: process.env.COMPANY_ACCOUNT_NUMBER || '16200500005219',
-      ifscCode: process.env.COMPANY_IFSC_CODE || 'BARB0UDARAJ',
-      branchName: process.env.COMPANY_BRANCH_NAME || 'Market Yard',
+      bankName: process.env.COMPANY_BANK_NAME || 'UTKARSH SMALL FINANCE BANK LTD',
+      accountName: process.env.COMPANY_ACCOUNT_NAME || 'LENDIGO MICROCARE FOUNDATION',
+      accountNumber: process.env.COMPANY_ACCOUNT_NUMBER || '1612020000000462',
+      ifscCode: process.env.COMPANY_IFSC_CODE || 'UTKS0001612',
+      branchName: process.env.COMPANY_BRANCH_NAME || '',
       upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay',
     };
     return res.json({ status: 1, message: 'Company payment info', data });

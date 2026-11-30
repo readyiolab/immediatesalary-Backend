@@ -45,7 +45,7 @@ const mapRepayment = (r, companyInfo = {}, loanRef = '') => {
     if (companyInfo.upiId && status !== 'paid') {
         const params = new URLSearchParams({
             pa: companyInfo.upiId,
-            pn: companyInfo.accountName || 'Lendigo Microcare',
+            pn: companyInfo.accountName || 'LENDIGO MICROCARE FOUNDATION',
             tr: upiReference, // Transaction Reference for reconciliation
             tn: loanRef ? `EMI ${r.emi_number} - ${loanRef}` : `EMI ${r.emi_number}`, // Note
             am: totalAmount.toFixed(3),
@@ -84,7 +84,7 @@ const REPAYMENT_LIST_COLUMNS =
     'id, emi_number, amount, due_date, status, penalty_component, transaction_id, payment_date, paid_at, utr_number, screenshot_path, rejection_reason, verified_at, verified_by';
 
 const COMPANY_INFO = () => ({
-    accountName: process.env.COMPANY_ACCOUNT_NAME || 'Lendigo Microcare',
+    accountName: process.env.COMPANY_ACCOUNT_NAME || 'LENDIGO MICROCARE FOUNDATION',
     upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay',
 });
 
@@ -125,7 +125,7 @@ function buildPrepaymentInfo(loan, repaymentRows, companyInfo, dailyRatePercent)
         const loanRef = customerFacingLoanRef(loan);
         const params = new URLSearchParams({
             pa: companyInfo.upiId,
-            pn: companyInfo.accountName || 'Lendigo Microcare',
+            pn: companyInfo.accountName || 'LENDIGO MICROCARE FOUNDATION',
             tr: upiReference,
             tn: loanRef ? `Full Prepayment - ${loanRef}` : 'Full Prepayment',
             am: totalPrepaymentAmount.toFixed(3),
@@ -634,11 +634,11 @@ exports.calculatePrepayment = async (req, res) => {
 exports.getCompanyPaymentInfo = async (req, res) => {
     try {
         const paymentInfo = {
-            bankName: process.env.COMPANY_BANK_NAME || 'Bank of Baroda',
-            accountName: process.env.COMPANY_ACCOUNT_NAME || 'Lendigo Microcare',
-            accountNumber: process.env.COMPANY_ACCOUNT_NUMBER || '16200500005219',
-            ifscCode: process.env.COMPANY_IFSC_CODE || 'BARB0UDARAJ',
-            branchName: process.env.COMPANY_BRANCH_NAME || 'Market Yard',
+            bankName: process.env.COMPANY_BANK_NAME || 'UTKARSH SMALL FINANCE BANK LTD',
+            accountName: process.env.COMPANY_ACCOUNT_NAME || 'LENDIGO MICROCARE FOUNDATION',
+            accountNumber: process.env.COMPANY_ACCOUNT_NUMBER || '1612020000000462',
+            ifscCode: process.env.COMPANY_IFSC_CODE || 'UTKS0001612',
+            branchName: process.env.COMPANY_BRANCH_NAME || '',
             upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay'
         };
 
