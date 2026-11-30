@@ -69,3 +69,18 @@ pm2 status
 
 - Digio: `https://api.immediatesalary.com/api/v1/kyc/digio/webhook`
 - Razorpay: `https://api.immediatesalary.com/api/v1/payment/razorpay/webhook`
+
+## 8. Enable Digitap CRIF (Credit Analytics) live
+
+If logs show `DIGITAP_CREDIT_NOT_LIVE`, CRIF is blocked before any Digitap call.
+
+```bash
+cd /var/www/ImmediateSalary/ImmediateSalary-Backend
+git pull origin main
+npm run digitap:ensure-credit-live
+# Confirm DIGITAP_CLIENT_ID and DIGITAP_CLIENT_SECRET are set in .env (do not paste secrets into chat)
+pm2 reload ecosystem.config.js --env production --update-env
+pm2 logs immediatesalary-api --lines 50
+```
+
+Then re-run credit decision for the application (e.g. `LM000003`). Success means no more `DIGITAP_CREDIT_NOT_LIVE` in logs.
