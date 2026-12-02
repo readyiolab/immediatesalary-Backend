@@ -132,9 +132,15 @@ async function confirmRazorpayPayment(transaction, payment) {
 async function findMandateForRazorpayToken(tokenEntity) {
   const tokenId = tokenEntity?.id || tokenEntity?.token_id;
   const customerId = tokenEntity?.customer_id;
-  const notes = tokenEntity?.notes || {};
-  const nachTxnId = notes.nach_txn_id || notes.receipt || null;
-  const applicationId = notes.application_id || null;
+  const notes =
+    tokenEntity?.notes && typeof tokenEntity.notes === 'object' ? tokenEntity.notes : {};
+  const nachTxnId =
+    notes.nach_txn_id || notes.receipt || tokenEntity?.receipt || notes.merchant_txnid || null;
+  const applicationIdRaw =
+    notes.application_id || notes.loan_application_id || notes.app_id || null;
+  const applicationId = applicationIdRaw != null && String(applicationIdRaw).trim() !== ''
+    ? Number(applicationIdRaw)
+    : null;
 
   if (tokenId) {
     const byToken = await db
@@ -148,23 +154,45 @@ async function findMandateForRazorpayToken(tokenEntity) {
     if (byToken) return byToken;
   }
   if (nachTxnId) {
-    const byTxn = await db.select(
-      TABLES.MANDATE_REGISTRATIONS,
-      '*',
-      'nach_txn_id = ? OR mandate_request_id = ? ORDER BY id DESC LIMIT 1',
-      [nachTxnId, nachTxnId]
-    );
+    const byTxn = await db
+      .select(
+        TABLES.MANDATE_REGISTRATIONS,
+        '*',
+        'nach_txn_id = ? OR mandate_request_id = ? ORDER BY id DESC LIMIT 1',
+        [String(nachTxnId), String(nachTxnId)]
+      )
+      .catch(() => null);
     if (byTxn) return byTxn;
   }
-  if (applicationId) {
-    return mandateService.getMandateByApplication(Number(applicationId));
+  if (Number.isFinite(applicationId) && applicationId > 0) {
+    const byApp = await mandateService.getMandateByApplication(applicationId);
+    if (byApp) return byApp;
+    const byAppSql = await db
+      .select(
+        TABLES.MANDATE_REGISTRATIONS,
+        '*',
+        "loan_application_id = ? AND provider = 'razorpay' ORDER BY id DESC LIMIT 1",
+        [applicationId]
+      )
+      .catch(() => null);
+    if (byAppSql) return byAppSql;
   }
   if (customerId) {
+    // Prefer open registrations so a new token does not attach to an old closed row.
+    const pending = await db
+      .select(
+        TABLES.MANDATE_REGISTRATIONS,
+        '*',
+        "razorpay_customer_id = ? AND provider = 'razorpay' AND status IN ('initiated','pending','created','processing') ORDER BY id DESC LIMIT 1",
+        [customerId]
+      )
+      .catch(() => null);
+    if (pending) return pending;
     return db
       .select(
         TABLES.MANDATE_REGISTRATIONS,
         '*',
-        'razorpay_customer_id = ? ORDER BY id DESC LIMIT 1',
+        "razorpay_customer_id = ? AND provider = 'razorpay' ORDER BY id DESC LIMIT 1",
         [customerId]
       )
       .catch(() => null);
@@ -1282,9 +1310,29 @@ exports.razorpayWebhook = async (req, res) => {
 
     if (eventName.startsWith('token.')) {
       const tokenEntity = payload.token?.entity || payload.token || {};
-      const mandate = await findMandateForRazorpayToken(tokenEntity);
+      // Some deliveries put app/txn ids on payment/order notes instead of token.notes
+      const paymentNotes =
+        payload.payment?.entity?.notes ||
+        payload.payment?.notes ||
+        payload.order?.entity?.notes ||
+        {};
+      const mergedToken = {
+        ...tokenEntity,
+        notes: {
+          ...(typeof paymentNotes === 'object' && paymentNotes ? paymentNotes : {}),
+          ...(typeof tokenEntity.notes === 'object' && tokenEntity.notes ? tokenEntity.notes : {}),
+        },
+        receipt: tokenEntity.receipt || paymentNotes.receipt || paymentNotes.nach_txn_id || null,
+      };
+      const mandate = await findMandateForRazorpayToken(mergedToken);
       if (!mandate) {
-        console.warn('[RazorpayWebhook] No mandate for token event', eventName, tokenEntity?.id);
+        console.warn(
+          '[RazorpayWebhook] No mandate for token event',
+          eventName,
+          tokenEntity?.id,
+          'notes=',
+          JSON.stringify(mergedToken.notes || {})
+        );
         return res.status(200).json({ status: 1, message: 'mandate not found' });
       }
 

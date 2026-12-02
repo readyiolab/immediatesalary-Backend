@@ -502,8 +502,10 @@ exports.updatePaymentGatewaySettings = async (req, res) => {
 };
 
 /**
- * Fetch Mandate List directly from Easebuzz live servers
- * Endpoint: GET /autocollect/v1/mandate/
+ * Fetch Mandate List for Collection Desk.
+ * Razorpay (production NACH): local tbl_mandate_registrations only.
+ * Easebuzz (legacy): live AutoCollect API + local enrichment.
+ * Endpoint: GET /admin/payment-gateway/mandates
  */
 exports.getEasebuzzMandates = async (req, res) => {
   try {
@@ -518,7 +520,177 @@ exports.getEasebuzzMandates = async (req, res) => {
       umrn,
       pageSize,
       current,
+      q,
     } = req.query;
+
+    const resolveMandateStatus = (rawStatus, umrnValue) => {
+      const s = String(rawStatus || '').toLowerCase().trim();
+      if (['failed', 'rejected', 'expired', 'revoked', 'cancelled', 'dropped'].includes(s)) {
+        return 'failed';
+      }
+      if (['registered', 'authorized', 'active', 'success', 'completed', 'confirmed'].includes(s)) {
+        return 'registered';
+      }
+      if (
+        umrnValue &&
+        String(umrnValue).trim() !== '' &&
+        String(umrnValue).trim().toLowerCase() !== 'pending'
+      ) {
+        return 'registered';
+      }
+      if (['initiated', 'pending', 'created', 'processing', 'in_process', 'in progress'].includes(s)) {
+        return 'pending';
+      }
+      return 'unknown';
+    };
+
+    // --- Razorpay NACH (production): never call Easebuzz AutoCollect ---
+    if (String(config.nachProvider || 'razorpay').toLowerCase() === 'razorpay') {
+      const limit = Math.min(Math.max(parseInt(pageSize, 10) || 20, 1), 50);
+      const page = Math.max(parseInt(current, 10) || 1, 1);
+      const offset = (page - 1) * limit;
+      const search =
+        String(q || transactionId || mandateId || umrn || '')
+          .trim()
+          .slice(0, 80) || '';
+      const statusFilter = String(status || '')
+        .toLowerCase()
+        .trim();
+
+      const where = [`m.provider = 'razorpay'`];
+      const params = [];
+
+      if (statusFilter && statusFilter !== 'all') {
+        if (statusFilter === 'registered') {
+          where.push(
+            `(m.status IN ('registered', 'authorized', 'active', 'confirmed') OR (m.umrn IS NOT NULL AND m.umrn <> '' AND LOWER(m.umrn) <> 'pending'))`
+          );
+        } else if (statusFilter === 'failed') {
+          where.push(`m.status IN ('failed', 'rejected', 'expired', 'revoked', 'cancelled')`);
+        } else if (statusFilter === 'pending') {
+          where.push(`m.status IN ('initiated', 'pending', 'created', 'processing')`);
+        } else {
+          where.push(`m.status = ?`);
+          params.push(statusFilter);
+        }
+      }
+
+      if (search) {
+        const like = `%${search}%`;
+        where.push(`(
+          m.nach_txn_id LIKE ? OR m.mandate_request_id LIKE ? OR m.umrn LIKE ? OR m.razorpay_token_id LIKE ?
+          OR la.lead_id LIKE ? OR la.loan_account_number LIKE ?
+          OR up.full_name LIKE ? OR u.mobile LIKE ?
+        )`);
+        params.push(like, like, like, like, like, like, like, like);
+      }
+
+      if (createdAtStart) {
+        where.push(`DATE(m.created_at) >= ?`);
+        params.push(createdAtStart);
+      }
+      if (createdAtEnd) {
+        where.push(`DATE(m.created_at) <= ?`);
+        params.push(createdAtEnd);
+      }
+      if (createdAt) {
+        where.push(`DATE(m.created_at) = ?`);
+        params.push(createdAt);
+      }
+
+      const whereSql = where.join(' AND ');
+      const selectSql = `SELECT m.id, m.loan_application_id, m.user_id, m.nach_txn_id, m.mandate_request_id,
+                  m.razorpay_token_id, m.razorpay_customer_id, m.provider,
+                  m.status, m.mandate_amount, m.umrn, m.start_date, m.end_date, m.created_at,
+                  m.last_status_sync_at, m.next_status_sync_at, m.last_status_sync_error,
+                  COALESCE(la.loan_account_number, la.lead_id) AS application_no,
+                  la.lead_id, la.loan_account_number, la.application_status, la.mandate_status, la.total_repayment_amount,
+                  up.full_name AS user_name,
+                  u.mobile AS user_phone,
+                  u.email AS user_email,
+                  b.account_number, b.ifsc_code, b.bank_name, b.account_holder_name,
+                  r.id AS pending_repayment_id, r.amount AS pending_repayment_amount, r.due_date AS pending_due_date
+           FROM ${TABLES.MANDATE_REGISTRATIONS} m
+           INNER JOIN ${TABLES.LOAN_APPLICATIONS} la ON la.id = m.loan_application_id
+           LEFT JOIN ${TABLES.USERS} u ON u.id = m.user_id
+           LEFT JOIN ${TABLES.USER_PROFILES} up ON up.user_id = m.user_id
+           LEFT JOIN ${TABLES.DISBURSAL_BANK_DETAILS} b ON b.user_id = m.user_id AND b.is_primary = 1
+           LEFT JOIN ${TABLES.REPAYMENTS} r ON r.id = (
+             SELECT r2.id FROM ${TABLES.REPAYMENTS} r2
+             WHERE r2.loan_application_id = m.loan_application_id
+               AND r2.status IN ('pending', 'under_review', 'overdue')
+             ORDER BY CASE WHEN DATE(r2.due_date) < CURDATE() THEN 0 ELSE 1 END, r2.due_date ASC, r2.id ASC
+             LIMIT 1
+           )
+           WHERE ${whereSql}
+           ORDER BY m.id DESC
+           LIMIT ? OFFSET ?`;
+
+      const localMandates = await db.queryAll(selectSql, [...params, limit, offset]);
+      const mandateService = require('../../kyc/services/mandateService');
+      const enrichedResults = [];
+      let providerSyncError = null;
+
+      for (const loc of localMandates || []) {
+        const effectiveStatus = resolveMandateStatus(loc.status, loc.umrn);
+        if (loc.id && effectiveStatus === 'registered' && loc.status !== 'registered') {
+          try {
+            await mandateService.applyProviderMandateStatus(loc, {
+              status: 'registered',
+              umrn: loc.umrn,
+            });
+          } catch (syncError) {
+            providerSyncError =
+              providerSyncError || `A confirmed mandate status could not be saved: ${syncError.message}`;
+          }
+        }
+        enrichedResults.push({
+          id: loc.nach_txn_id || `M_${loc.id}`,
+          transaction_id: loc.nach_txn_id || loc.mandate_request_id,
+          razorpay_token_id: loc.razorpay_token_id || null,
+          razorpay_customer_id: loc.razorpay_customer_id || null,
+          provider: 'razorpay',
+          application_no: loc.application_no,
+          loan_application_id: loc.loan_application_id,
+          loan_status: loc.application_status,
+          loan_mandate_status: loc.mandate_status || null,
+          customer_name: loc.account_holder_name || loc.user_name || 'Customer',
+          customer_phone: loc.user_phone || '',
+          customer_email: loc.user_email || '',
+          customer_account_number: loc.account_number || '',
+          customer_ifsc: loc.ifsc_code || '',
+          bank_name: loc.bank_name || '',
+          amount: loc.mandate_amount || 0,
+          mandate_amount: loc.mandate_amount || 0,
+          pending_repayment_id: loc.pending_repayment_id || null,
+          pending_repayment_amount: loc.pending_repayment_amount || 0,
+          pending_due_date: loc.pending_due_date || null,
+          last_status_sync_at: loc.last_status_sync_at || null,
+          last_status_sync_error: loc.last_status_sync_error || null,
+          status: effectiveStatus,
+          umrn: loc.umrn || 'Pending',
+          mandate_type: mandateType || 'ENACH',
+          created_at: loc.created_at,
+        });
+      }
+
+      const { dedupeMandatesByLoan } = require('../../../utils/mandate/mandateListDedupe');
+      const dedupedResults = dedupeMandatesByLoan(enrichedResults);
+      const hasNext = (localMandates || []).length >= limit;
+
+      return successResponse(res, 'Razorpay eNACH mandates fetched successfully', {
+        provider: 'razorpay',
+        providerSyncError,
+        results: dedupedResults,
+        pagination: {
+          hasNext,
+          showing: {
+            from: dedupedResults.length ? offset + 1 : 0,
+            to: offset + dedupedResults.length,
+          },
+        },
+      });
+    }
 
     const easebuzzAutoCollectService = require('../../../services/payment/easebuzzAutoCollectService');
     let data;
@@ -555,23 +727,6 @@ exports.getEasebuzzMandates = async (req, res) => {
       : Array.isArray(data?.data)
       ? data.data
       : [];
-
-    // Helper to normalize Easebuzz mandate status to standard representation
-    const resolveMandateStatus = (rawStatus, umrn) => {
-      const s = String(rawStatus || '').toLowerCase().trim();
-      if (['failed', 'rejected', 'expired', 'revoked', 'cancelled', 'dropped'].includes(s)) {
-        return 'failed';
-      }
-      if (['registered', 'authorized', 'active', 'success', 'completed'].includes(s)) {
-        return 'registered';
-      }
-      // NPCI Rule: If a valid UMRN exists, the mandate is already registered with destination bank!
-      if (umrn && String(umrn).trim() !== '' && String(umrn).trim().toLowerCase() !== 'pending') {
-        return 'registered';
-      }
-      if (['initiated', 'pending', 'created', 'processing', 'in_process', 'in progress'].includes(s)) return 'pending';
-      return 'unknown';
-    };
 
     // Scalable query optimization:
     // If liveList has items, only fetch database records for those specific IDs (O(1) indexed lookup).
@@ -915,25 +1070,30 @@ exports.syncEasebuzzMandateLive = async (req, res) => {
       'id = ? OR nach_txn_id = ? OR mandate_request_id = ? OR umrn = ? OR easebuzz_mandate_id = ? ORDER BY id DESC LIMIT 1',
       [identifier, identifier, identifier, reqUmrn || identifier, identifier]
     );
-    if (!local) return errorResponse(res, 'No local mandate matches this Easebuzz reference.', 404);
+    if (!local) return errorResponse(res, 'No local mandate matches this reference.', 404);
 
     const mandateService = require('../../kyc/services/mandateService');
     const synced = await mandateService.refreshMandateStatus(local.loan_application_id);
     const normalizedStatus = String(synced?.status || '').toLowerCase();
     if (!['registered', 'pending', 'failed'].includes(normalizedStatus)) {
-      return errorResponse(res, 'Easebuzz has not returned a confirmed mandate status yet. Retry shortly.', 502);
+      return errorResponse(res, 'Provider has not returned a confirmed mandate status yet. Retry shortly.', 502);
     }
 
-    return successResponse(res, `Mandate status verified with Easebuzz: ${normalizedStatus}`, {
+    const providerLabel =
+      String(local.provider || config.nachProvider || 'razorpay').toLowerCase() === 'razorpay'
+        ? 'Razorpay'
+        : 'Easebuzz';
+    return successResponse(res, `Mandate status verified with ${providerLabel}: ${normalizedStatus}`, {
       transactionId: identifier,
       status: normalizedStatus,
       displayStatus: normalizedStatus === 'registered' ? 'Registered' : normalizedStatus === 'failed' ? 'Failed' : 'Pending',
       umrn: synced?.umrn || null,
       lastStatusSyncAt: synced?.last_status_sync_at || null,
+      provider: local.provider || null,
     });
   } catch (error) {
     console.error('[syncEasebuzzMandateLive] Error:', error.message);
-    return errorResponse(res, error.message || 'Failed to sync mandate with Easebuzz', 500);
+    return errorResponse(res, error.message || 'Failed to sync mandate status', 500);
   }
 };
 

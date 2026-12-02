@@ -2686,7 +2686,14 @@ class MandateService {
       } else if (mandate.razorpay_customer_id) {
         const list = await razorpayMandateService.fetchCustomerTokens(mandate.razorpay_customer_id);
         const items = Array.isArray(list?.items) ? list.items : Array.isArray(list) ? list : [];
-        token = items[0] || null;
+        // Prefer confirmed/active tokens so a successful Razorpay registration is not skipped.
+        token =
+          items.find((t) => {
+            const mapped = razorpayMandateService.normalizeTokenStatus(t);
+            return mapped === 'registered';
+          }) ||
+          items[0] ||
+          null;
         tokenId = token?.id || tokenId;
       }
     } catch (error) {
