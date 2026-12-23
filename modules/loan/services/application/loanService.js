@@ -1834,6 +1834,23 @@ class LoanService {
       }
     }
 
+    if (
+      existingApp &&
+      String(existingApp.application_status || '').toLowerCase() === 'payment_pending'
+    ) {
+      const esignRow = await db.select(
+        TABLES.ESIGN_DOCUMENTS,
+        'esign_request_id, esign_response',
+        'loan_application_id = ? AND document_type = ? ORDER BY id DESC LIMIT 1',
+        [existingApp.id, 'loan_agreement']
+      );
+      if (esignRow) {
+        existingApp.esign_request_id =
+          esignRow.esign_request_id || existingApp.esign_request_id || null;
+        existingApp._esign_response = esignRow.esign_response || null;
+      }
+    }
+
     const offerCustomerPhase = isOfferCustomerPhase(existingApp);
     const postDraftApp = existingApp && existingApp.application_status !== APPLICATION_STATUS.DRAFT;
     const repaymentCustomerPhase =
