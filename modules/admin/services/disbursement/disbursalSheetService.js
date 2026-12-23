@@ -7,6 +7,7 @@ const eventService = require('../../../../services/audit/eventService');
 const { getDbTimestamp } = require('../../../../utils/common/helpers');
 const { REPEAT_CUSTOMER_EXISTS } = require('../shared/loanShared');
 const { parseFeeBreakdown, extractFeeLineItems } = require('../../../../utils/loan/feeBreakdownUtils');
+const { ESIGN_COMPLETE_SQL } = require('../../../../utils/loan/esignCompletion');
 
 /** Ops-friendly labels for sheet_status / eligible (UI tabs). */
 const DISBURSAL_STATUS_LABELS = {
@@ -481,6 +482,7 @@ class DisbursalSheetService {
     const where = [
       `la.application_status = ?`,
       `COALESCE(la.payout_hold, 0) = ${heldTab ? '1' : '0'}`,
+      ESIGN_COMPLETE_SQL,
     ];
     const params = [APPLICATION_STATUS.PAYMENT_PENDING];
 
@@ -557,7 +559,8 @@ class DisbursalSheetService {
              END,
              la.updated_at = ?
          WHERE LOWER(COALESCE(la.mandate_status, '')) = 'failed'
-           AND la.application_status IN ('payment_pending', 'mandate_pending', 'esign_completed', 'esign_pending')`,
+           AND la.application_status IN ('payment_pending', 'mandate_pending', 'esign_completed', 'esign_pending')
+           AND ${ESIGN_COMPLETE_SQL}`,
         [APPLICATION_STATUS.PAYMENT_PENDING, APPLICATION_STATUS.PAYMENT_PENDING, getDbTimestamp()]
       );
     } catch (err) {
@@ -1039,6 +1042,7 @@ class DisbursalSheetService {
       LEFT JOIN ${TABLES.ADMINS} asg ON asg.id = la.assigned_to
       LEFT JOIN ${TABLES.DISBURSAL_SHEET_BATCHES} b ON b.id = d.batch_id
       WHERE d.batch_id = ? AND COALESCE(d.sheet_status, 'queued') IN ('queued', 'exported')
+        AND ${ESIGN_COMPLETE_SQL}
       ORDER BY d.id ASC`,
       [batchId]
     );
@@ -1056,20 +1060,25 @@ class DisbursalSheetService {
       `UPDATE ${TABLES.DISBURSEMENTS}
        SET sheet_status = 'exported', status = 'processing',
            exported_by = ?, exported_at = ?
-       WHERE batch_id = ? AND COALESCE(sheet_status, 'queued') = 'queued'`,
+       WHERE batch_id = ? AND COALESCE(sheet_status, 'queued') = 'queued'
+         AND EXISTS (
+           SELECT 1 FROM ${TABLES.LOAN_APPLICATIONS} la
+           WHERE la.id = ${TABLES.DISBURSEMENTS}.loan_application_id
+             AND ${ESIGN_COMPLETE_SQL}
+         )`,
       [adminId, exportedAt, batchId]
     );
 
-    await db.update(
-      TABLES.DISBURSAL_SHEET_BATCHES,
-      {
-        status: 'exported',
-        exported_by: adminId,
-        exported_at: exportedAt,
-        export_file_name: fileName,
-      },
-      'id = ?',
-      [batchId]
+    await db.query(
+      `UPDATE ${TABLES.DISBURSAL_SHEET_BATCHES}
+       SET status = CASE WHEN NOT EXISTS (
+             SELECT 1 FROM ${TABLES.DISBURSEMENTS} remaining
+             WHERE remaining.batch_id = ${TABLES.DISBURSAL_SHEET_BATCHES}.id
+               AND COALESCE(remaining.sheet_status, 'queued') = 'queued'
+           ) THEN 'exported' ELSE 'draft' END,
+           exported_by = ?, exported_at = ?, export_file_name = ?
+       WHERE id = ?`,
+      [adminId, exportedAt, fileName, batchId]
     );
 
     await db.insert(TABLES.ADMIN_ACTIVITY_LOGS, {
@@ -1173,6 +1182,7 @@ class DisbursalSheetService {
       LEFT JOIN ${TABLES.DISBURSAL_SHEET_BATCHES} b ON b.id = d.batch_id
       WHERE d.id IN (${placeholders})
         AND COALESCE(d.sheet_status, 'queued') IN ('queued', 'exported')
+        AND ${ESIGN_COMPLETE_SQL}
       ORDER BY d.id ASC`,
       ids
     );
@@ -1191,7 +1201,12 @@ class DisbursalSheetService {
       `UPDATE ${TABLES.DISBURSEMENTS}
        SET sheet_status = 'exported', status = 'processing',
            exported_by = ?, exported_at = ?
-       WHERE id IN (${placeholders}) AND COALESCE(sheet_status, 'queued') = 'queued'`,
+       WHERE id IN (${placeholders}) AND COALESCE(sheet_status, 'queued') = 'queued'
+         AND EXISTS (
+           SELECT 1 FROM ${TABLES.LOAN_APPLICATIONS} la
+           WHERE la.id = ${TABLES.DISBURSEMENTS}.loan_application_id
+             AND ${ESIGN_COMPLETE_SQL}
+         )`,
       [adminId, exportedAt, ...ids]
     );
 

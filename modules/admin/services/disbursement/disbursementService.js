@@ -20,6 +20,7 @@ const {
 } = require('../applications/applicationCache');
 const { snapshotLoanBookFields } = require('../../../mis/services/loanBookSnapshotService');
 const { calendarDaysBetween, indiaTodayISO, ensureNotSunday } = require('../../../../utils/date/indiaCalendar');
+const { isEsignComplete, assertEsignCompleted } = require('../../../../utils/loan/esignCompletion');
 
 function assertMandateReadyForDisbursal(application, { allowDisbursed = false } = {}) {
   const status = application?.application_status;
@@ -105,7 +106,7 @@ module.exports = {
     const { batchId = null, ipAddress = null, skipMandateCheck = false } = options;
     const application = await db.select(
       TABLES.LOAN_APPLICATIONS,
-      'id, user_id, lead_id, loan_account_number, principal_amount, approved_amount, total_deductions, disbursement_amount, application_status, mandate_status',
+      'id, user_id, lead_id, loan_account_number, principal_amount, approved_amount, total_deductions, disbursement_amount, application_status, mandate_status, esign_status',
       'id = ?',
       [applicationId]
     );
@@ -152,6 +153,8 @@ module.exports = {
         message: 'Disbursement record already exists; application status synced',
       };
     }
+
+    await assertEsignCompleted(application);
 
     if (!skipMandateCheck) {
       assertMandateReadyForDisbursal(application);
@@ -243,7 +246,13 @@ module.exports = {
     const applications = await db.queryAll(
       `SELECT id, user_id, lead_id, loan_account_number, principal_amount, approved_amount,
               total_deductions, disbursement_amount, application_status, mandate_status,
-              payout_hold
+              esign_status, payout_hold,
+              EXISTS (
+                SELECT 1 FROM ${TABLES.ESIGN_DOCUMENTS} ed
+                WHERE ed.loan_application_id = ${TABLES.LOAN_APPLICATIONS}.id
+                  AND ed.document_type IN ('loan_agreement', 'combined_agreement')
+                  AND LOWER(COALESCE(ed.esign_status, '')) IN ('signed', 'completed', 'success')
+              ) AS has_signed_esign
        FROM ${TABLES.LOAN_APPLICATIONS}
        WHERE id IN (${placeholders})`,
       ids
@@ -307,6 +316,11 @@ module.exports = {
       }
 
       try {
+        if (!isEsignComplete(application)) {
+          throw new Error(
+            'Customer must sign the loan agreement before the application can be queued, exported, or disbursed.'
+          );
+        }
         assertMandateReadyForDisbursal(application);
         await assertPreDisbursementFraudGates(application);
       } catch (err) {
@@ -497,7 +511,7 @@ module.exports = {
     const applicationId = disbursement.loan_application_id;
     const application = await db.select(
       TABLES.LOAN_APPLICATIONS,
-      'id, user_id, lead_id, loan_account_number, principal_amount, approved_amount, total_repayment_amount, total_deductions, disbursement_amount, due_date, tenure_days, approved_tenure_months, approved_interest_rate, applied_interest_rate_daily, fee_breakdown, application_status, mandate_status',
+      'id, user_id, lead_id, loan_account_number, principal_amount, approved_amount, total_repayment_amount, total_deductions, disbursement_amount, due_date, tenure_days, approved_tenure_months, approved_interest_rate, applied_interest_rate_daily, fee_breakdown, application_status, mandate_status, esign_status',
       'id = ?',
       [applicationId]
     );
@@ -505,6 +519,7 @@ module.exports = {
 
     assertMandateReadyForDisbursal(application, { allowDisbursed: true });
     if (application.application_status !== APPLICATION_STATUS.DISBURSED) {
+      await assertEsignCompleted(application);
       await assertPreDisbursementFraudGates(application);
     }
 
@@ -869,6 +884,7 @@ module.exports = {
 
     assertMandateReadyForDisbursal(application, { allowDisbursed: true });
     if (application.application_status !== APPLICATION_STATUS.DISBURSED) {
+      await assertEsignCompleted(application);
       await assertPreDisbursementFraudGates(application);
     }
 

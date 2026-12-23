@@ -49,6 +49,16 @@ describe('disbursal ready and sheet selection consistency', () => {
     expect(disbursementSource).toMatch(/Application is on hold/);
   });
 
+  test('ready sheet and mandate drift healing require completed e-sign', () => {
+    expect(source).toMatch(/ESIGN_COMPLETE_SQL/);
+    expect(source).toMatch(/AND \$\{ESIGN_COMPLETE_SQL\}/);
+  });
+
+  test('queue and final punch enforce e-sign completion server-side', () => {
+    expect(disbursementSource).toMatch(/await assertEsignCompleted\(application\)/);
+    expect(disbursementSource).toMatch(/if \(!isEsignComplete\(application\)\)/);
+  });
+
   test('payout withdrawal is restricted to payment-pending cases and removes open sheet rows', () => {
     expect(source).toMatch(/Only payout-ready applications can be held or cancelled/);
     expect(statusSource).toMatch(/APPLICATION_STATUS\.PAYMENT_PENDING\]: \[APPLICATION_STATUS\.DISBURSED, APPLICATION_STATUS\.CANCELLED, APPLICATION_STATUS\.REJECTED\]/);

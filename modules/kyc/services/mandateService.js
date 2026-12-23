@@ -10,6 +10,7 @@ const { resolveMandateMaxAmount } = require('../../../utils/mandate/mandateAmoun
 const easebuzzAutoCollectService = require('../../../services/payment/easebuzzAutoCollectService');
 const razorpayMandateService = require('../../../services/payment/razorpayMandateService');
 const notificationService = require('../../../services/notification/notificationService');
+const { hasCompletedEsign } = require('../../../utils/loan/esignCompletion');
 
 const MANDATE_REGISTERED_STATUSES = new Set(['registered', 'authorized', 'active', 'success', 'completed']);
 const MANDATE_FAILED_STATUSES = new Set(['failed', 'rejected', 'expired', 'revoked', 'cancelled', 'dropped']);
@@ -128,20 +129,7 @@ class MandateService {
     );
     if (!application) throw new Error('Application not found');
 
-    if (['completed', 'signed'].includes(application.esign_status)) {
-      return application;
-    }
-    if (application.application_status === APPLICATION_STATUS.ESIGN_COMPLETED) {
-      return application;
-    }
-
-    const signedDoc = await db.select(
-      TABLES.ESIGN_DOCUMENTS,
-      'id',
-      'loan_application_id = ? AND esign_status IN (?, ?)',
-      [applicationId, 'signed', 'completed']
-    );
-    if (signedDoc) return application;
+    if (await hasCompletedEsign(application)) return application;
 
     throw new Error(
       'Customer must sign the loan agreement online (e-sign completed) before auto-debit registration or disbursement.'
@@ -236,7 +224,7 @@ class MandateService {
   async advanceRegisteredMandateToPaymentPending(applicationId, options = {}) {
     const app = await db.select(
       TABLES.LOAN_APPLICATIONS,
-      'id, user_id, mandate_status, application_status, customer_status',
+      'id, user_id, mandate_status, application_status, customer_status, esign_status',
       'id = ?',
       [applicationId]
     );
@@ -249,6 +237,15 @@ class MandateService {
       return {
         advanced: false,
         reason: 'status_not_eligible',
+        mandate_status: app.mandate_status || null,
+        application_status: app.application_status,
+      };
+    }
+
+    if (!(await hasCompletedEsign(app))) {
+      return {
+        advanced: false,
+        reason: 'esign_not_completed',
         mandate_status: app.mandate_status || null,
         application_status: app.application_status,
       };
