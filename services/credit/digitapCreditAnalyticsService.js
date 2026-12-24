@@ -33,7 +33,7 @@ const {
   buildRequestSnapshot,
 } = require('./digitapCrifPayload');
 
-const PROVIDER = 'digitap_crif';
+const PROVIDER = 'crif_credgenx';
 
 const CIBIL_SUMMARY_SELECT = `
   id, user_id, loan_application_id, cibil_score, score_date, total_accounts,

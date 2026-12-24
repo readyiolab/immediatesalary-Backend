@@ -1308,8 +1308,25 @@ exports.razorpayWebhook = async (req, res) => {
       }
     }
 
-    if (eventName.startsWith('token.')) {
-      const tokenEntity = payload.token?.entity || payload.token || {};
+    if (eventName.startsWith('token.') || eventName === 'payment.authorized') {
+      const paymentEntity = payload.payment?.entity || payload.payment || {};
+      let tokenEntity = payload.token?.entity || payload.token || paymentEntity.token || {};
+      // Razorpay can deliver payment.authorized before token.confirmed. Resolve the
+      // token from the payment immediately so the mandate UI does not wait for a
+      // manual Sync or the background reconciliation interval.
+      if (eventName === 'payment.authorized' && paymentEntity.id && !tokenEntity.id && !paymentEntity.token_id) {
+        try {
+          tokenEntity = await razorpayMandateService.fetchTokenByPayment(paymentEntity.id);
+        } catch (error) {
+          console.info('[RazorpayWebhook] Authorized payment token is not readable yet; reconciliation will retry:', error.message);
+        }
+      } else if (eventName === 'payment.authorized' && paymentEntity.token_id && !tokenEntity.id) {
+        try {
+          tokenEntity = await razorpayMandateService.fetchToken(paymentEntity.token_id);
+        } catch (_) {
+          tokenEntity = { id: paymentEntity.token_id, customer_id: paymentEntity.customer_id };
+        }
+      }
       // Some deliveries put app/txn ids on payment/order notes instead of token.notes
       const paymentNotes =
         payload.payment?.entity?.notes ||

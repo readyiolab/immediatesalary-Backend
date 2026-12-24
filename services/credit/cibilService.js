@@ -1,9 +1,10 @@
 /**
- * CIBIL / bureau report service — Digitap Credit Analytics (CRIF) hard replacement.
+ * Bureau report service — direct Credgenx CRIF provider.
  * No production simulated financial data. Dev mock only when BRE_MOCK_CIBIL or explicit non-live gate.
  */
 const config = require('../../config/dotenvConfig');
 const digitapCreditAnalyticsService = require('./digitapCreditAnalyticsService');
+const crifCredgenxService = require('./crifCredgenxService');
 
 class CibilService {
   async fetchAndStoreReport({ userId, applicationId, force = false, overrides = null } = {}) {
@@ -17,7 +18,7 @@ class CibilService {
     }
 
     try {
-      return await digitapCreditAnalyticsService.fetchCreditReport({
+      return await crifCredgenxService.fetchAndStoreReport({
         userId,
         applicationId,
         force,

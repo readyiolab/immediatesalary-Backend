@@ -156,6 +156,9 @@ module.exports = {
   digitapCreditLiveEnabled: process.env.DIGITAP_CREDIT_LIVE_ENABLED === 'true',
   digitapCreditOtpField: process.env.DIGITAP_CREDIT_OTP_FIELD || '',
 
+  // Direct Credgenx CRIF API. Keep the bearer key server-side only.
+  crifApiKey: String(process.env.CRIF_API_KEY || '').trim(),
+
   // Vio (TransUnion CIBIL report) — staff-triggered; separate from Digitap CRIF
   vioApiBaseUrl:
     process.env.VIO_API_BASE_URL ||
@@ -489,12 +492,6 @@ if (module.exports.nodeEnv === 'production') {
     process.exit(1);
   }
 
-  if (module.exports.digitapCreditLiveEnabled) {
-    if (!module.exports.digitapClientId || !module.exports.digitapClientSecret) {
-      console.error('FATAL: DIGITAP_CLIENT_ID and DIGITAP_CLIENT_SECRET are required when DIGITAP_CREDIT_LIVE_ENABLED=true!');
-      process.exit(1);
-    }
-  }
   if (module.exports.digitapBankDataLiveEnabled) {
     const { resolveBankAuthMode, hasBankAuthCredentials } = require('../services/digitap/digitapAaMode');
     if (!hasBankAuthCredentials(resolveBankAuthMode())) {

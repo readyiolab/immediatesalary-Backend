@@ -1,8 +1,7 @@
 const db = require('../../../config/database');
 const { indiaCivilDate } = require('../../../utils/date/indiaCalendar');
 const TABLES = require('../../../config/tables');
-const { fetchCreditReport } = require('../../../services/credit/digitapCreditAnalyticsService');
-const { mapDigitapCrifResponse } = require('../../credit-decision/integrations/digitapCrifMapper');
+const crifCredgenxService = require('../../../services/credit/crifCredgenxService');
 const { mapDigitapAaType1 } = require('../../credit-decision/integrations/digitapAaType1Mapper');
 const snapshotRepository = require('../repositories/snapshotRepository');
 const { httpError } = require('./errors');
@@ -60,7 +59,7 @@ async function loadCrif(app, asOf) {
     snapshotId: null,
   };
   try {
-    const report = await fetchCreditReport({
+    const report = await crifCredgenxService.fetchAndStoreReport({
       userId: app.user_id,
       applicationId: app.id,
       force: false,
@@ -68,7 +67,7 @@ async function loadCrif(app, asOf) {
     if (!report?.id) return result;
     const full = await db.select(
       TABLES.CIBIL_REPORTS,
-      'id, raw_report_json, provider_result_code, created_at',
+      'id, raw_report_json, provider_result_code, created_at, cibil_score, total_accounts, active_accounts, total_overdue_amount, days_past_due, hard_inquiries_6months, tradelines_json',
       'id = ?',
       [report.id]
     );
@@ -79,11 +78,24 @@ async function loadCrif(app, asOf) {
       userId: app.user_id,
       sourceRowId: full.id,
       rawPayload: typeof full.raw_report_json === 'string' ? full.raw_report_json : JSON.stringify(raw),
-      provider: 'digitap_crif',
+      provider: 'crif_credgenx',
       resultCode: full.provider_result_code,
       fetchedAt: full.created_at || null,
     });
-    const parsed = mapDigitapCrifResponse(raw);
+    const tradelines = parseRaw(full.tradelines_json) || [];
+    const parsed = {
+      resultCode: Number(full.provider_result_code),
+      mapped: {
+        ready: full.provider_result_code === 101,
+        cibil_score: full.cibil_score,
+        total_accounts: full.total_accounts,
+        active_accounts: full.active_accounts,
+        overdue_amount: full.total_overdue_amount,
+        days_past_due: full.days_past_due,
+        hard_inquiries_6months: full.hard_inquiries_6months,
+        tradelines,
+      },
+    };
     const code = Number(full.provider_result_code ?? parsed.resultCode);
     const failed = code === 103;
     return {
