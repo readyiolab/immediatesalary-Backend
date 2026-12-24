@@ -53,6 +53,8 @@ function slimTradelinesForStorage(tradelines) {
     dpd: t.dpd,
     secured: t.secured,
     open_date: t.open_date,
+    installment_amt: t.installment_amt,
+    obligation: t.obligation,
   }));
 }
 
@@ -1004,9 +1006,9 @@ function normalizeInquiryRow(h) {
   return {
     lender_name: h['LENDER-NAME'] || h.lender_name || h.LENDER_NAME || null,
     lender_type: h['LENDER-TYPE'] || h.lender_type || null,
-    inquiry_date: h['INQUIRY-DT'] || h.inquiry_date || h.INQUIRY_DATE || h.date || null,
+    inquiry_date: h['INQUIRY-DATE'] || h['INQUIRY-DT'] || h.inquiry_date || h.INQUIRY_DATE || h.date || null,
     ownership_type: h['OWNERSHIP-TYPE'] || h.ownership_type || null,
-    purpose: h['CREDIT-INQ-PURPS-TYPE'] || h.purpose || h.CREDIT_INQ_PURPS_TYPE || null,
+    purpose: h['CREDIT-INQ-PURPS-TYPE'] || h.PURPOSE || h.purpose || h.CREDIT_INQ_PURPS_TYPE || null,
     amount: h.AMOUNT || h.amount || null,
     loan_type: h['LOAN-TYPE'] || h.loan_type || null,
     remark: h.REMARK || h.remark || null,
@@ -1389,6 +1391,7 @@ async function getFullCrifDetail(userId, applicationId = null) {
   const mapped = mappedBundle?.mapped || {};
   const report = mappedBundle?.creditReport || {};
   const tradelines = Array.isArray(mappedBundle?.tradelines) ? mappedBundle.tradelines : [];
+  const directCrif = String(row.provider || '').toLowerCase() === 'crif_credgenx';
 
   const inquiriesRaw = Array.isArray(mapped.inquiry_history) ? mapped.inquiry_history : [];
   const inquiry_history = inquiriesRaw.map(normalizeInquiryRow).filter(Boolean);
@@ -1428,17 +1431,15 @@ async function getFullCrifDetail(userId, applicationId = null) {
       Number(row.provider_result_code ?? mapped.provider_result_code) === 102 ||
       (row.verification_status || mapped.verification_status) === 'no_record',
     summary: {
-      totalAccounts: row.total_accounts ?? mapped.total_accounts,
-      activeAccounts: row.active_accounts ?? mapped.active_accounts,
-      closedAccounts: row.closed_accounts ?? mapped.closed_accounts,
-      overdueAccounts: row.overdue_accounts_count ?? mapped.overdue_accounts_count,
-      inquiries6m: row.hard_inquiries_6months ?? mapped.hard_inquiries_6months,
-      inquiries12m: row.hard_inquiries_12months ?? mapped.hard_inquiries_12months,
-      daysPastDue: row.days_past_due ?? mapped.days_past_due,
+      totalAccounts: directCrif ? (mapped.total_accounts ?? row.total_accounts) : (row.total_accounts ?? mapped.total_accounts),
+      activeAccounts: directCrif ? (mapped.active_accounts ?? row.active_accounts) : (row.active_accounts ?? mapped.active_accounts),
+      closedAccounts: directCrif ? (mapped.closed_accounts ?? row.closed_accounts) : (row.closed_accounts ?? mapped.closed_accounts),
+      overdueAccounts: directCrif ? (mapped.overdue_accounts_count ?? row.overdue_accounts_count) : (row.overdue_accounts_count ?? mapped.overdue_accounts_count),
+      inquiries6m: directCrif ? (mapped.hard_inquiries_6months ?? row.hard_inquiries_6months) : (row.hard_inquiries_6months ?? mapped.hard_inquiries_6months),
+      inquiries12m: directCrif ? (mapped.hard_inquiries_12months ?? row.hard_inquiries_12months) : (row.hard_inquiries_12months ?? mapped.hard_inquiries_12months),
+      daysPastDue: directCrif ? (mapped.days_past_due ?? row.days_past_due) : (row.days_past_due ?? mapped.days_past_due),
       totalOverdueAmount:
-        sumTradelineOverdue(tradelines) ??
-        row.total_overdue_amount ??
-        mapped.total_overdue_amount,
+        (directCrif ? (mapped.total_overdue_amount ?? row.total_overdue_amount) : sumTradelineOverdue(tradelines) ?? row.total_overdue_amount ?? mapped.total_overdue_amount),
     },
     consumer,
     tradelines,

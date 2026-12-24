@@ -37,7 +37,11 @@ function parseDdMmYyyy(v) {
 
 function unwrapResultJson(vendorResponse) {
   const result = vendorResponse?.result || vendorResponse || {};
-  let json = result.result_json ?? result.RESULT_JSON ?? result.report_json ?? null;
+  let json =
+    result.result_json ??
+    result.RESULT_JSON ??
+    result.report_json ??
+    (result.data?.credit_report ? result.data : result.credit_report ? result : null);
   if (typeof json === 'string' && json.trim()) {
     try {
       json = JSON.parse(json);
@@ -53,6 +57,9 @@ function unwrapResultJson(vendorResponse) {
 /** Digitap nests bureau payload under credit_report (v1.0) or parsed_data B2C-REPORT (v1.1). */
 function getCreditReport(resultJson) {
   if (!resultJson || typeof resultJson !== 'object') return {};
+  if (resultJson.data?.credit_report && typeof resultJson.data.credit_report === 'object') {
+    return resultJson.data.credit_report;
+  }
   if (resultJson.credit_report && typeof resultJson.credit_report === 'object') {
     return resultJson.credit_report;
   }
@@ -92,6 +99,9 @@ function pickScore(report) {
     }
   }
   const candidates = [
+    report?.SCORES?.SCORE?.['SCORE-VALUE'],
+    report?.SCORES?.SCORE?.VALUE,
+    report?.SCORES?.SCORE?.value,
     report?.scores?.score_value,
     report?.scores?.SCORE_VALUE,
     report?.SCORE,
@@ -145,6 +155,11 @@ function extractCombinedPaymentHistory(acc) {
 }
 
 function collectAccounts(report) {
+  const crifResponse = report?.RESPONSES?.RESPONSE || report?.RESPONSES?.response;
+  if (Array.isArray(crifResponse)) return crifResponse.map((row) => row?.['LOAN-DETAILS'] || row?.LOAN_DETAILS || row);
+  if (crifResponse && typeof crifResponse === 'object') {
+    return [crifResponse?.['LOAN-DETAILS'] || crifResponse?.LOAN_DETAILS || crifResponse];
+  }
   const bags = [
     report.response,
     report.RESPONSE,
@@ -379,7 +394,7 @@ function countInquiriesByWindow(history, days) {
   const cutoff = now - days * 24 * 60 * 60 * 1000;
   return list.filter((h) => {
     const d = parseDdMmYyyy(
-      h.inquiry_date || h['INQUIRY-DT'] || h.INQUIRY_DATE || h.date
+      h.inquiry_date || h['INQUIRY-DATE'] || h['INQUIRY-DT'] || h.INQUIRY_DATE || h.date
     );
     return d && d.getTime() >= cutoff;
   }).length;
@@ -413,7 +428,7 @@ function mapDigitapCrifResponse(vendorResponse, meta = {}) {
     report.ACCOUNT_SUMMARY ||
     report['ACCOUNTS-SUMMARY'] ||
     {};
-  const derived = summary.derived_attributes || summary.DERIVED_ATTRIBUTES || {};
+  const derived = summary.derived_attributes || summary.DERIVED_ATTRIBUTES || summary['DERIVED-ATTRIBUTES'] || {};
   const primary =
     summary.primary_accounts_summary ||
     summary.PRIMARY_ACCOUNTS_SUMMARY ||
@@ -430,11 +445,13 @@ function mapDigitapCrifResponse(vendorResponse, meta = {}) {
 
   const totalLimit =
     asNumber(primary.primary_sanctioned_amount ?? primary['TOTAL-SANCTIONED-AMT'], 0) ||
+    asNumber(primary['PRIMARY-SANCTIONED-AMOUNT'], 0) ||
     tradelines.reduce((s, t) => s + (t.sanctioned_amount || 0), 0);
   const totalOutstanding =
     asNumber(
       primary.primary_current_balance ??
         primary['TOTAL-CURRENT-BALANCE'] ??
+        primary['PRIMARY-CURRENT-BALANCE'] ??
         primary['CURRENT-BALANCE-UNSECURED'],
       0
     ) || tradelines.reduce((s, t) => s + (t.current_balance || 0), 0);
@@ -445,6 +462,8 @@ function mapDigitapCrifResponse(vendorResponse, meta = {}) {
   const inquiryHistory =
     report.inquiry_history?.history ||
     report.inquiry_history ||
+    report['INQUIRY-HISTORY']?.HISTORY ||
+    report['INQUIRY-HISTORY']?.history ||
     report['INQUIRY-HISTORY'] ||
     report.INQUIRY_HISTORY ||
     [];
@@ -452,6 +471,7 @@ function mapDigitapCrifResponse(vendorResponse, meta = {}) {
 
   const inquiries6 =
     asNumber(derived.inquiries_in_last_six_months, null) ??
+    asNumber(derived['INQUIRIES-IN-LAST-SIX-MONTHS'] ?? derived['INQURIES-IN-LAST-SIX-MONTHS'], null) ??
     asNumber(performMap['INQUIRIES-IN-LAST-SIX-MONTHS'], null) ??
     asNumber(
       report.TOTAL_CAPS_LAST_180_DAYS ??
@@ -486,19 +506,19 @@ function mapDigitapCrifResponse(vendorResponse, meta = {}) {
     (historyYears * 12 + historyMonthsPart || null);
 
   const totalAccounts =
-    asNumber(primary.primary_number_of_accounts ?? primary['NUMBER-OF-ACCOUNTS'], 0) ||
+    asNumber(primary.primary_number_of_accounts ?? primary['PRIMARY-NUMBER-OF-ACCOUNTS'] ?? primary['NUMBER-OF-ACCOUNTS'], 0) ||
     tradelines.length;
   const activeAccounts =
-    asNumber(primary.primary_active_number_of_accounts ?? primary['ACTIVE-ACCOUNTS'], 0) ||
+    asNumber(primary.primary_active_number_of_accounts ?? primary['PRIMARY-ACTIVE-NUMBER-OF-ACCOUNTS'] ?? primary['ACTIVE-ACCOUNTS'], 0) ||
     active.length;
   const overdueAccounts =
-    asNumber(primary.primary_overdue_number_of_accounts ?? primary['OVERDUE-ACCOUNTS'], 0) ||
+    asNumber(primary.primary_overdue_number_of_accounts ?? primary['PRIMARY-OVERDUE-NUMBER-OF-ACCOUNTS'] ?? primary['OVERDUE-ACCOUNTS'], 0) ||
     overdue.length;
   const securedCount =
-    asNumber(primary.primary_secured_number_of_accounts ?? primary['SECURED-ACCOUNTS'], 0) ||
+    asNumber(primary.primary_secured_number_of_accounts ?? primary['PRIMARY-SECURED-NUMBER-OF-ACCOUNTS'] ?? primary['SECURED-ACCOUNTS'], 0) ||
     tradelines.filter((t) => t.secured).length;
   const unsecuredCount =
-    asNumber(primary.primary_unsecured_number_of_accounts ?? primary['UNSECURED-ACCOUNTS'], 0) ||
+    asNumber(primary.primary_unsecured_number_of_accounts ?? primary['PRIMARY-UNSECURED-NUMBER-OF-ACCOUNTS'] ?? primary['UNSECURED-ACCOUNTS'], 0) ||
     tradelines.filter((t) => !t.secured).length;
 
   const settlements = tradelines.filter((t) => t.settlement).length;

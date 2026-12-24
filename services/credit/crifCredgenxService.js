@@ -2,6 +2,7 @@
 const axios = require('axios');
 const config = require('../../config/dotenvConfig');
 const digitapCreditAnalyticsService = require('./digitapCreditAnalyticsService');
+const { mapDigitapCrifResponse } = require('../../modules/credit-decision/integrations/digitapCrifMapper');
 
 const CRIF_URL = 'https://crif.credgenx.com/api/credit-report/individual/crif/combined';
 
@@ -10,11 +11,6 @@ function dateForCrif(value) {
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) return raw;
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : raw;
-}
-
-function amount(value) {
-  const n = Number(String(value ?? '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/)?.[0]);
-  return Number.isFinite(n) ? n : 0;
 }
 
 function buildCrifBody(payload) {
@@ -76,64 +72,26 @@ async function fetchAndStoreReport({ userId, applicationId = null, force = false
       err.providerRequestId = requestId;
       throw err;
     }
-    const scoreValue = report.SCORES?.SCORE?.['SCORE-VALUE'];
-    const score = amount(scoreValue);
-    const validScore = score >= 300 && score <= 900 ? score : null;
-    const responseRows = report.RESPONSES?.RESPONSE;
-    const entries = Array.isArray(responseRows) ? responseRows : responseRows ? [responseRows] : [];
-    const tradelines = entries.map((entry) => {
-      const loan = entry?.['LOAN-DETAILS'] || {};
-      return {
-        account_type: loan['ACCT-TYPE'] || null,
-        status: loan['ACCOUNT-STATUS'] || null,
-        sanctioned_amount: amount(loan['SANCTIONED-AMT']),
-        current_balance: amount(loan['CURRENT-BAL']),
-        overdue_amount: amount(loan['OVERDUE-AMT']),
-        dpd: 0,
-        secured: null,
-        open_date: null,
-      };
+    const mappedBundle = mapDigitapCrifResponse(response.data, {
+      httpStatus: response.status,
+      providerRequestId: requestId,
     });
-    const now = new Date();
     const mapped = {
-      cibil_score: validScore,
-      score_date: now.toISOString().slice(0, 10),
-      total_accounts: tradelines.length,
-      active_accounts: tradelines.filter((t) => /active/i.test(t.status || '')).length,
-      closed_accounts: tradelines.filter((t) => /closed/i.test(t.status || '')).length,
-      total_credit_limit: 0,
-      total_outstanding: tradelines.reduce((sum, t) => sum + t.current_balance, 0),
-      credit_utilization_percent: 0,
-      total_overdue_amount: tradelines.reduce((sum, t) => sum + t.overdue_amount, 0),
-      overdue_accounts_count: tradelines.filter((t) => t.overdue_amount > 0).length,
-      days_past_due: 0,
-      hard_inquiries_6months: 0,
-      hard_inquiries_12months: 0,
-      oldest_account_date: null,
-      newest_account_date: null,
-      credit_history_length_months: 0,
-      total_loans: tradelines.length,
-      secured_loans: 0,
-      unsecured_loans: tradelines.length,
-      on_time_payments_percent: null,
-      late_payments_count: 0,
-      defaults_count: 0,
-      settlements_count: 0,
-      report_id: requestId || `CRIF-${Date.now()}`,
-      report_date: report.HEADER?.['DATE-OF-ISSUE'] || now.toISOString().slice(0, 10),
+      ...mappedBundle.mapped,
+      report_id: requestId || mappedBundle.mapped.report_id,
+      report_date: mappedBundle.mapped.report_date,
       report_fetched_via: 'crif_credgenx',
       provider: 'crif_credgenx',
       provider_result_code: 101,
       provider_request_id: requestId,
-      client_ref_num: null,
       http_status: response.status,
-      is_verified: validScore ? 1 : 0,
-      verification_status: validScore ? 'verified' : 'no_score',
-      expires_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
+      is_verified: mappedBundle.mapped.cibil_score != null ? 1 : 0,
+      verification_status: mappedBundle.mapped.cibil_score != null ? 'verified' : 'no_score',
       raw_report_json: response.data,
-      tradelines,
-      identity_variations: null,
+      tradelines: mappedBundle.tradelines,
+      identity_variations: mappedBundle.mapped.identity_variations,
     };
+    mapped.expires_at = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
     return digitapCreditAnalyticsService.persistMappedReport({
       mapped,
       userId,
