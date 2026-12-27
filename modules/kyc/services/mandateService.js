@@ -1037,7 +1037,7 @@ class MandateService {
    */
   async handleMandateCompletion(mandateId, webhookPayload = {}) {
     try {
-      console.log(`[MandateService] Processing Easebuzz mandate completion for: ${mandateId}`);
+      console.log(`[MandateService] Processing mandate completion for: ${mandateId}`);
 
       let mandate = await db.select(
         TABLES.MANDATE_REGISTRATIONS,

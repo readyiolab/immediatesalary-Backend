@@ -1703,9 +1703,90 @@ exports.updateEnachCollectionAlert = async (req, res) => {
   }
 };
 
+const safeJsonParse = (value) => {
+  if (!value) return null;
+  if (typeof value === 'object') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+};
+
+const formatDateOnly = (value) => {
+  if (!value) return null;
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  const str = String(value);
+  return str.length >= 10 ? str.slice(0, 10) : str;
+};
+
+const mapRazorpayDebitRow = (row) => {
+  const webhook = safeJsonParse(row.webhook_payload);
+  const request = safeJsonParse(row.request_payload);
+  const response = safeJsonParse(row.response_payload);
+  const payment = webhook?.payment?.entity || webhook?.payment || (webhook?.entity === 'payment' ? webhook : null) || response || request?.payment || null;
+  const rawStatus = String(row.status || payment?.status || '').toLowerCase().trim();
+  const status =
+    rawStatus === 'success' || rawStatus === 'captured'
+      ? 'success'
+      : ['failed', 'failure', 'rejected', 'cancelled', 'canceled'].includes(rawStatus)
+        ? 'failure'
+        : 'in_process';
+  const errorDesc =
+    row.error_message ||
+    payment?.error_description ||
+    payment?.error_reason ||
+    null;
+  const errorCode = row.error_code || payment?.error_code || null;
+  const bankRef =
+    row.bank_ref_num ||
+    payment?.acquirer_data?.bank_transaction_id ||
+    payment?.acquirer_data?.rrn ||
+    row.repayment_utr ||
+    null;
+  const presentmentDate = formatDateOnly(row.created_at);
+
+  return {
+    id: row.razorpay_payment_id || row.merchant_txnid,
+    pg_transaction_id: row.razorpay_payment_id || row.razorpay_order_id || null,
+    merchant_request_number: row.merchant_txnid,
+    repayment_id: row.repayment_id || null,
+    loan_application_id: row.loan_application_id || null,
+    application_no: row.application_no || null,
+    customer_name: row.customer_name || null,
+    amount: Number(row.amount || 0),
+    net_amount: Number(row.amount || 0),
+    presentment_date: presentmentDate,
+    status,
+    status_at_bank: payment?.status || rawStatus || null,
+    bank_reference_number: bankRef,
+    transaction_reference_number: row.razorpay_order_id || null,
+    umrn: row.umrn || null,
+    provider: 'razorpay',
+    created_at: row.created_at,
+    mandate: {
+      mandate_id: row.razorpay_token_id || row.nach_txn_id || null,
+      transaction_id: row.application_no || row.nach_txn_id || null,
+      mandate_type: 'ENACH',
+      umrn: row.umrn || null,
+    },
+    ...(errorDesc || errorCode
+      ? {
+          response_meta: {
+            code: errorCode || '',
+            description: errorDesc || '',
+          },
+          failure_reason: errorDesc || undefined,
+        }
+      : {}),
+  };
+};
+
 /**
- * Fetch list of Debit Requests (presentments) from Easebuzz
- * Endpoint: GET /autocollect/v1/mandate/presentment
+ * Fetch list of Debit Requests (presentments).
+ * Razorpay (production NACH): local tbl_payment_transactions only.
+ * Easebuzz (legacy): live AutoCollect API.
+ * Endpoint: GET /admin/payment-gateway/debits
  */
 exports.getEasebuzzDebits = async (req, res) => {
   try {
@@ -1722,6 +1803,104 @@ exports.getEasebuzzDebits = async (req, res) => {
       pageSize,
       current,
     } = req.query;
+
+    if (String(config.nachProvider || 'razorpay').toLowerCase() === 'razorpay') {
+      const limit = Math.min(Math.max(parseInt(pageSize, 10) || 25, 1), 100);
+      const page = Math.max(parseInt(current, 10) || 1, 1);
+      const offset = (page - 1) * limit;
+
+      const where = [`pt.provider = 'razorpay'`, `pt.txn_type = 'auto_debit'`];
+      const params = [];
+
+      const statusFilter = String(status || '').toLowerCase().trim();
+      if (statusFilter && statusFilter !== 'all') {
+        if (statusFilter === 'success') {
+          where.push(`pt.status IN ('success', 'captured')`);
+        } else if (statusFilter === 'failure' || statusFilter === 'failed') {
+          where.push(`pt.status IN ('failed', 'failure', 'rejected', 'cancelled', 'canceled')`);
+        } else if (statusFilter === 'in_process' || statusFilter === 'pending') {
+          where.push(`pt.status IN ('initiating', 'initiated', 'verifying', 'accepted', 'in_process', 'pending')`);
+        } else {
+          where.push(`pt.status = ?`);
+          params.push(statusFilter);
+        }
+      }
+
+      if (merchantRequestNumber) {
+        const like = `%${String(merchantRequestNumber).trim()}%`;
+        where.push(`(
+          pt.merchant_txnid LIKE ? OR pt.razorpay_payment_id LIKE ? OR pt.razorpay_order_id LIKE ?
+          OR pt.bank_ref_num LIKE ? OR m.umrn LIKE ? OR m.nach_txn_id LIKE ?
+          OR la.loan_account_number LIKE ? OR la.lead_id LIKE ?
+        )`);
+        params.push(like, like, like, like, like, like, like, like);
+      }
+      if (mandateTransactionId) {
+        where.push(`(m.nach_txn_id = ? OR m.mandate_request_id = ?)`);
+        params.push(String(mandateTransactionId).trim(), String(mandateTransactionId).trim());
+      }
+      if (mandateId) {
+        where.push(`(m.razorpay_token_id = ? OR m.nach_txn_id = ?)`);
+        params.push(String(mandateId).trim(), String(mandateId).trim());
+      }
+      if (umrn) {
+        where.push(`m.umrn = ?`);
+        params.push(String(umrn).trim());
+      }
+      if (createdAt) {
+        where.push(`DATE(pt.created_at) = ?`);
+        params.push(String(createdAt).trim());
+      }
+      if (createdAtStart) {
+        where.push(`DATE(pt.created_at) >= ?`);
+        params.push(String(createdAtStart).trim());
+      }
+      if (createdAtEnd) {
+        where.push(`DATE(pt.created_at) <= ?`);
+        params.push(String(createdAtEnd).trim());
+      }
+
+      const rows = await db.queryAll(
+        `SELECT pt.id, pt.loan_application_id, pt.repayment_id, pt.user_id, pt.merchant_txnid,
+                pt.razorpay_order_id, pt.razorpay_payment_id, pt.amount, pt.status,
+                pt.bank_ref_num, pt.error_code, pt.error_message,
+                pt.request_payload, pt.response_payload, pt.webhook_payload, pt.created_at,
+                COALESCE(la.loan_account_number, la.lead_id) AS application_no,
+                up.full_name AS customer_name,
+                r.utr_number AS repayment_utr,
+                m.umrn, m.nach_txn_id, m.razorpay_token_id
+         FROM ${TABLES.PAYMENT_TRANSACTIONS} pt
+         LEFT JOIN ${TABLES.LOAN_APPLICATIONS} la ON la.id = pt.loan_application_id
+         LEFT JOIN ${TABLES.REPAYMENTS} r ON r.id = pt.repayment_id
+         LEFT JOIN ${TABLES.USER_PROFILES} up ON up.user_id = pt.user_id
+         LEFT JOIN ${TABLES.MANDATE_REGISTRATIONS} m
+           ON m.id = (
+             SELECT m2.id FROM ${TABLES.MANDATE_REGISTRATIONS} m2
+             WHERE m2.loan_application_id = pt.loan_application_id
+             ORDER BY m2.id DESC LIMIT 1
+           )
+         WHERE ${where.join(' AND ')}
+         ORDER BY pt.id DESC
+         LIMIT ? OFFSET ?`,
+        [...params, limit + 1, offset]
+      );
+
+      const hasNext = (rows || []).length > limit;
+      const pageRows = hasNext ? rows.slice(0, limit) : rows || [];
+      const results = pageRows.map(mapRazorpayDebitRow);
+
+      return successResponse(res, 'Razorpay debit requests fetched successfully', {
+        provider: 'razorpay',
+        results,
+        pagination: {
+          hasNext,
+          showing: {
+            from: results.length ? offset + 1 : 0,
+            to: offset + results.length,
+          },
+        },
+      });
+    }
 
     const easebuzzAutoCollectService = require('../../../services/payment/easebuzzAutoCollectService');
     const data = await easebuzzAutoCollectService.listDebits({
@@ -1740,26 +1919,76 @@ exports.getEasebuzzDebits = async (req, res) => {
 
     return successResponse(res, 'Debit requests fetched successfully', data);
   } catch (error) {
-    console.error('[getEasebuzzDebits] Error:', error.response?.data || error.message);
-    const msg = error.response?.data?.message || error.message || 'Failed to fetch debit requests from Easebuzz';
-    return errorResponse(res, msg, error.response?.status || 500);
+    console.error('[getEasebuzzDebits] Error:', error.razorpay || error.response?.data || error.message);
+    const msg = error.response?.data?.message || error.message || 'Failed to fetch debit requests';
+    return errorResponse(res, msg, error.response?.status || error.statusCode || 500);
   }
 };
 
 /**
  * Retrieve single debit request details
- * Endpoint: GET /autocollect/v1/mandate/presentment/{debit_request_id_or_mrn}
+ * Endpoint: GET /admin/payment-gateway/debits/:idOrMrn
  */
 exports.getEasebuzzDebitDetails = async (req, res) => {
   try {
     const { idOrMrn } = req.params;
+    if (String(config.nachProvider || 'razorpay').toLowerCase() === 'razorpay') {
+      const id = String(idOrMrn || '').trim();
+      const row = await db.query(
+        `SELECT pt.id, pt.loan_application_id, pt.repayment_id, pt.user_id, pt.merchant_txnid,
+                pt.razorpay_order_id, pt.razorpay_payment_id, pt.amount, pt.status,
+                pt.bank_ref_num, pt.error_code, pt.error_message,
+                pt.request_payload, pt.response_payload, pt.webhook_payload, pt.created_at,
+                COALESCE(la.loan_account_number, la.lead_id) AS application_no,
+                up.full_name AS customer_name,
+                r.utr_number AS repayment_utr,
+                m.umrn, m.nach_txn_id, m.razorpay_token_id
+         FROM ${TABLES.PAYMENT_TRANSACTIONS} pt
+         LEFT JOIN ${TABLES.LOAN_APPLICATIONS} la ON la.id = pt.loan_application_id
+         LEFT JOIN ${TABLES.REPAYMENTS} r ON r.id = pt.repayment_id
+         LEFT JOIN ${TABLES.USER_PROFILES} up ON up.user_id = pt.user_id
+         LEFT JOIN ${TABLES.MANDATE_REGISTRATIONS} m
+           ON m.id = (
+             SELECT m2.id FROM ${TABLES.MANDATE_REGISTRATIONS} m2
+             WHERE m2.loan_application_id = pt.loan_application_id
+             ORDER BY m2.id DESC LIMIT 1
+           )
+         WHERE pt.provider = 'razorpay'
+           AND (pt.merchant_txnid = ? OR pt.razorpay_payment_id = ? OR pt.razorpay_order_id = ?)
+         ORDER BY pt.id DESC LIMIT 1`,
+        [id, id, id]
+      );
+      if (!row) {
+        return errorResponse(res, 'Debit request not found.', 404);
+      }
+      const mapped = mapRazorpayDebitRow(row);
+      if (row.razorpay_payment_id) {
+        try {
+          const razorpayMandateService = require('../../../services/payment/razorpayMandateService');
+          const livePayment = await razorpayMandateService.fetchPayment(row.razorpay_payment_id);
+          mapped.status_at_bank = livePayment?.status || mapped.status_at_bank;
+          if (livePayment?.status === 'captured') mapped.status = 'success';
+          else if (['failed', 'cancelled', 'canceled'].includes(String(livePayment?.status || '').toLowerCase())) {
+            mapped.status = 'failure';
+          }
+          mapped.bank_reference_number =
+            livePayment?.acquirer_data?.bank_transaction_id ||
+            livePayment?.acquirer_data?.rrn ||
+            mapped.bank_reference_number;
+        } catch (liveErr) {
+          console.warn('[getEasebuzzDebitDetails] Razorpay live lookup skipped:', liveErr.message);
+        }
+      }
+      return successResponse(res, 'Debit request details fetched', { data: mapped });
+    }
+
     const easebuzzAutoCollectService = require('../../../services/payment/easebuzzAutoCollectService');
     const data = await easebuzzAutoCollectService.retrieveDebit(idOrMrn);
     return successResponse(res, 'Debit request details fetched', data);
   } catch (error) {
-    console.error('[getEasebuzzDebitDetails] Error:', error.response?.data || error.message);
+    console.error('[getEasebuzzDebitDetails] Error:', error.razorpay || error.response?.data || error.message);
     const msg = error.response?.data?.message || error.message || 'Failed to retrieve debit details';
-    return errorResponse(res, msg, error.response?.status || 500);
+    return errorResponse(res, msg, error.response?.status || error.statusCode || 500);
   }
 };
 
