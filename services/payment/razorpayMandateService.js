@@ -140,16 +140,25 @@ async function createRegistrationLink({
   return razorpayClient.request('POST', '/subscription_registration/auth_links', body);
 }
 
-async function fetchToken(tokenId) {
+async function fetchToken(tokenId, customerId = null) {
   assertReady();
   const id = String(tokenId || '').trim();
   if (!id) throw new Error('tokenId is required');
-  return razorpayClient.request('GET', `/tokens/${encodeURIComponent(id)}`);
+  const cid = String(customerId || '').trim();
+  if (!cid) {
+    const err = new Error('customerId is required to fetch a Razorpay token');
+    err.statusCode = 400;
+    throw err;
+  }
+  return razorpayClient.request(
+    'GET',
+    `/customers/${encodeURIComponent(cid)}/tokens/${encodeURIComponent(id)}`
+  );
 }
 
 /**
  * Fetch token associated with a payment (after auth payment).
- * GET /payments/{id}/tokens or payment entity token_id.
+ * Razorpay exposes tokens under /customers/{customer_id}/tokens/{token_id}.
  */
 async function fetchTokenByPayment(paymentId) {
   assertReady();
@@ -160,7 +169,14 @@ async function fetchTokenByPayment(paymentId) {
   } catch (err) {
     const payment = await razorpayClient.request('GET', `/payments/${encodeURIComponent(id)}`);
     const tokenId = payment?.token_id || payment?.token?.id;
-    if (tokenId) return fetchToken(tokenId);
+    const customerId = payment?.customer_id || null;
+    if (tokenId && customerId) return fetchToken(tokenId, customerId);
+    if (customerId) {
+      const list = await fetchCustomerTokens(customerId);
+      const items = Array.isArray(list?.items) ? list.items : Array.isArray(list) ? list : [];
+      const match = (tokenId && items.find((t) => t?.id === tokenId)) || items[0] || null;
+      if (match) return match;
+    }
     throw err;
   }
 }

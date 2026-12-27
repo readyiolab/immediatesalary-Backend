@@ -1092,8 +1092,15 @@ exports.syncEasebuzzMandateLive = async (req, res) => {
       provider: local.provider || null,
     });
   } catch (error) {
-    console.error('[syncEasebuzzMandateLive] Error:', error.message);
-    return errorResponse(res, error.message || 'Failed to sync mandate status', 500);
+    console.error(
+      '[syncEasebuzzMandateLive] Error:',
+      error.razorpay || error.response?.data || error.message
+    );
+    return errorResponse(
+      res,
+      error.message || 'Failed to sync mandate status',
+      error.response?.status || error.statusCode || 500
+    );
   }
 };
 
@@ -1265,6 +1272,22 @@ exports.initiateEasebuzzDebit = async (req, res) => {
       }
     }
 
+    const localProvider = String(localMandate?.provider || config.nachProvider || 'razorpay').toLowerCase();
+    if (localProvider === 'razorpay') {
+      return errorResponse(
+        res,
+        'Razorpay eNACH debits require a pending EMI (repaymentId). Use a loan with a pending EMI or collect manually via payment link.',
+        400
+      );
+    }
+    if (localProvider === 'manual') {
+      return errorResponse(
+        res,
+        'This mandate was manually verified without a provider token, so auto-debit cannot be presented. Collect manually via payment link, UPI, or bank transfer.',
+        400
+      );
+    }
+
     const mrn = `DR_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`.slice(0, 40);
     const result = await easebuzzAutoCollectService.initiateDebit({
       transactionId,
@@ -1276,9 +1299,12 @@ exports.initiateEasebuzzDebit = async (req, res) => {
 
     return successResponse(res, 'eNACH debit request initiated successfully', result);
   } catch (error) {
-    console.error('[initiateEasebuzzDebit] Error:', error.response?.data || error.message);
+    console.error(
+      '[initiateEasebuzzDebit] Error:',
+      error.razorpay || error.response?.data || error.message
+    );
     const msg = error.response?.data?.message || error.message || 'Failed to initiate debit request';
-    return errorResponse(res, msg, error.response?.status || 500);
+    return errorResponse(res, msg, error.response?.status || error.statusCode || 500);
   }
 };
 
@@ -1323,6 +1349,17 @@ exports.bulkInitiateEasebuzzDebits = async (req, res) => {
             ref: presented?.merchantTxnId || presented?.debitId,
           });
         } else if (item.transactionId && item.amount) {
+          if (String(config.nachProvider || 'razorpay').toLowerCase() === 'razorpay') {
+            results.failed += 1;
+            results.details.push({
+              id: item.transactionId,
+              applicationNo: item.applicationNo,
+              customerName: item.customerName,
+              status: 'failed',
+              error: 'Razorpay eNACH debits require a pending EMI (repaymentId).',
+            });
+            continue;
+          }
           const mrn = `DR_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`.slice(0, 40);
           await easebuzzAutoCollectService.initiateDebit({
             transactionId: item.transactionId,

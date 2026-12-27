@@ -1322,7 +1322,14 @@ exports.razorpayWebhook = async (req, res) => {
         }
       } else if (eventName === 'payment.authorized' && paymentEntity.token_id && !tokenEntity.id) {
         try {
-          tokenEntity = await razorpayMandateService.fetchToken(paymentEntity.token_id);
+          if (paymentEntity.customer_id) {
+            tokenEntity = await razorpayMandateService.fetchToken(
+              paymentEntity.token_id,
+              paymentEntity.customer_id
+            );
+          } else {
+            tokenEntity = { id: paymentEntity.token_id, customer_id: null };
+          }
         } catch (_) {
           tokenEntity = { id: paymentEntity.token_id, customer_id: paymentEntity.customer_id };
         }

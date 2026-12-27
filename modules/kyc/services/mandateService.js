@@ -1886,8 +1886,28 @@ class MandateService {
       throw new Error('No registered mandate for this loan');
     }
 
-    if (String(mandate.provider || '').toLowerCase() === 'razorpay') {
+    const mandateProvider = String(mandate.provider || '').toLowerCase();
+    if (mandateProvider === 'razorpay') {
       return this._presentRazorpayDebit(repayment, mandate, repaymentId);
+    }
+    if (mandateProvider === 'manual') {
+      const err = new Error(
+        'This mandate was manually verified without a provider token, so auto-debit cannot be presented. Collect manually via payment link, UPI, or bank transfer.'
+      );
+      err.statusCode = 400;
+      err.code = 'MANUAL_MANDATE_NO_TOKEN';
+      throw err;
+    }
+    if (
+      mandateProvider !== 'easebuzz' ||
+      (!config.easebuzzAutoCollectEnabled && !config.easebuzzAutoCollectMockMode)
+    ) {
+      const err = new Error(
+        `Mandate provider '${mandateProvider || 'unknown'}' is not enabled for auto-debit on this server (NACH_PROVIDER=${config.nachProvider || 'razorpay'}).`
+      );
+      err.statusCode = 400;
+      err.code = 'PROVIDER_NOT_ENABLED';
+      throw err;
     }
 
     const transactionId = mandate.nach_txn_id || mandate.mandate_request_id;
@@ -2678,8 +2698,20 @@ class MandateService {
     }
 
     try {
-      if (tokenId) {
-        token = await razorpayMandateService.fetchToken(tokenId);
+      if (tokenId && mandate.razorpay_customer_id) {
+        try {
+          token = await razorpayMandateService.fetchToken(tokenId, mandate.razorpay_customer_id);
+        } catch (tokenErr) {
+          const list = await razorpayMandateService.fetchCustomerTokens(mandate.razorpay_customer_id);
+          const items = Array.isArray(list?.items) ? list.items : Array.isArray(list) ? list : [];
+          token =
+            items.find((t) => t?.id === tokenId) ||
+            items.find((t) => razorpayMandateService.normalizeTokenStatus(t) === 'registered') ||
+            items[0] ||
+            null;
+          tokenId = token?.id || tokenId;
+          if (!token) throw tokenErr;
+        }
       } else if (mandate.razorpay_customer_id) {
         const list = await razorpayMandateService.fetchCustomerTokens(mandate.razorpay_customer_id);
         const items = Array.isArray(list?.items) ? list.items : Array.isArray(list) ? list : [];
@@ -2692,6 +2724,12 @@ class MandateService {
           items[0] ||
           null;
         tokenId = token?.id || tokenId;
+      } else if (tokenId) {
+        const err = new Error(
+          `Razorpay mandate ${mandate.nach_txn_id || mandate.mandate_request_id} is missing razorpay_customer_id; cannot verify token ${tokenId}.`
+        );
+        err.statusCode = 400;
+        throw err;
       }
     } catch (error) {
       await this._recordMandateSyncFailure(mandate, error);
