@@ -15,7 +15,7 @@ const getSanctionLetterBody = (data) => {
             <p class="font-bold text-zinc-900 text-sm mb-1">Immediate Salary</p>
             <p class="text-[9px] text-zinc-500 mb-1">Under the umbrella of Lendigo Microcare</p>
             <p>CIN: U85300UP2020NPL139208</p>
-            <p>Regd. Office: Akme Business Centre (ABC), 4-5 Subcity Centre, Savina Circle, Opp. Krishi Upaz Mandi, Udaipur, Rajasthan – 313002</p>
+            <p>Regd. Office: Property No.38(PART), SAINIK NAGAR, NAGLA ALBATIYA, Agra, Agra, Agra, Uttar Pradesh, India, 282010.</p>
             <p>Web: immediatesalary.com</p>
             <p class="mt-1 font-bold">Date: ${data.sanctionDate}</p>
         </div>
@@ -35,7 +35,7 @@ const getSanctionLetterBody = (data) => {
             
             <p class="font-bold mt-2">Name of the Regulated entity: Lendigo Microcare (operating the Immediate Salary brand)</p>
 
-            <p class="mt-4">Thank you for your Loan Application made through <a href="https://immediatesalary.com" class="text-blue-600 underline">immediatesalary.com</a></p>
+            <p class="mt-4">Thank you for your Loan Application made through <a href="https://immediatesalary.com" class="text-blue-600 underline">https://immediatesalary.com</a></p>
 
             <ol class="list-decimal pl-5 space-y-2 mt-2 text-justify">
                 <li>We are pleased to sanction you a loan for <strong>Rs ${data.loanAmount}</strong> Loan Amount Approved on <strong>${data.sanctionDate}</strong></li>
@@ -96,7 +96,7 @@ const getSanctionLetterBody = (data) => {
                     <tr>
                         <td class="text-center"></td>
                         <td>(a) Rate of Interest per Day</td>
-                        <td class="text-right">${data.dailyInterestRate}%</td>
+                        <td class="text-right">${Number(data.dailyInterestRate)}%</td>
                     </tr>
                      <tr>
                         <td class="text-center"></td>
@@ -160,10 +160,9 @@ const getSanctionLetterBody = (data) => {
                             <span class="font-normal text-[10px] text-zinc-500">For FinTech/ digital lending related complaints</span>
                         </td>
                         <td class="text-right">
-                            <strong>Mr. Deepak Kumar</strong><br/>
-                            Official No.: 9116013916<br/>
-                            Email: deepak.kumar@aarshfincon.com<br/>
-                            (Regd. Office, Udaipur, Rajasthan)
+                            <strong>Mrs. Payal</strong><br/>
+                            Official No.: +91 78274 86530<br/>
+                            Email: Support@immediatesalary.com
                         </td>
                     </tr>
 
@@ -197,15 +196,7 @@ const getSanctionLetterBody = (data) => {
         <!-- Borrower Representations -->
         <div class="text-[10px] space-y-2 avoid-break mt-4">
              <h3 class="font-bold border-b border-zinc-300 pb-1 uppercase text-zinc-700">Borrower Representations</h3>
-             <p>The Borrower represents and covenants that the Borrower:</p>
-             <ul class="list-disc pl-4 space-y-1 text-zinc-600 text-justify">
-                <li>will use the Loan amount for legitimate purposes.</li>
-                <li>will not use the Loan for any speculative, antisocial, or prohibited purposes. If the Loan funds have been used for purposes as stated above, we shall be entitled to do all acts and things that we deem necessary to comply with its policies. The Borrower agrees to bear all costs and expenses incurs as a result thereof.</li>
-                <li>shall notify, within 7 calendar days, if any information given by the Borrower changes. In the specific event of a change in address due to relocation or any other reason, the Borrower shall intimate the new address as soon as possible but no later than 15 days of such a change.</li>
-                <li>information of the Borrower with us is correct, complete, and updated.</li>
-                <li>has read and understood the Privacy Policy available on our website.</li>
-                <li></li>
-             </ul>
+             <p class="text-zinc-600 text-justify">The Borrower hereby confirms that he/she has carefully read, fully understood and voluntarily accepted all the Terms and Conditions governing the loan facility, including the applicable charges, repayment obligations and other contractual provisions. The Borrower acknowledges that the consent and acceptance have been provided voluntarily, with full knowledge of the terms.</p>
         </div>
 
         <!-- Notice -->

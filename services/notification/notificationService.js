@@ -646,16 +646,16 @@ const sendSanctionLetterEmail = async (email, name, applicationNumber, amount, s
     const totalRepayable = loanDetails.totalRepayable ?? 0;
     const repaymentDate = loanDetails.repaymentDate ?? '';
     const nodalOfficer = loanDetails.nodalOfficer ?? {
-      name: 'Mr. Deepak Kumar',
-      phone: '9116013916',
-      email: 'deepak.kumar@aarshfincon.com',
-      address: 'New Delhi',
+      name: 'Mrs. Payal',
+      phone: '+91 78274 86530',
+      email: 'Support@immediatesalary.com',
+      address: 'Property No.38(PART), SAINIK NAGAR, NAGLA ALBATIYA, Agra, Agra, Agra, Uttar Pradesh, India, 282010.',
     };
 
     const LOGO_URL = process.env.EMAIL_LOGO_URL || getLogoDataUri();
     const NBFC_NAME = brand.nbfcName;
     const CIN_NO = "U85300UP2020NPL139208";
-    const ADDRESS = "Akme Business Centre (ABC), 4-5 Subcity Centre, Savina Circle, Opp. Krishi Upaz Mandi, Udaipur, Rajasthan – 313002";
+    const ADDRESS = "Property No.38(PART), SAINIK NAGAR, NAGLA ALBATIYA, Agra, Agra, Agra, Uttar Pradesh, India, 282010.";
     const WEBSITE_URL = brand.websiteUrl;
 
     const loanAmt = parseFloat(amount || 0);
@@ -667,10 +667,10 @@ const sendSanctionLetterEmail = async (email, name, applicationNumber, amount, s
 
     // If the rate is very small (like 0.0036), it's a decimal rate
     if (rawRate < 0.1) {
-      dailyRateDisplay = (rawRate * 100).toFixed(3);
+      dailyRateDisplay = Number((rawRate * 100).toFixed(3)).toString();
       annRate = (rawRate * 100 * 365).toFixed(3);
     } else {
-      dailyRateDisplay = rawRate.toFixed(3);
+      dailyRateDisplay = Number(rawRate.toFixed(3)).toString();
       annRate = (rawRate * 365).toFixed(3);
     }
 
@@ -775,6 +775,14 @@ const sendSanctionLetterEmail = async (email, name, applicationNumber, amount, s
           <tr>
             <td style="padding:8px 10px;">Repayment date</td>
             <td style="padding:8px 10px;font-weight:bold;">${formattedRepayDate}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 10px;">Grievance Redressal Officer (Nodal)</td>
+            <td style="padding:8px 10px;">
+              ${escapeHtml(String(nodalOfficer.name))}<br/>
+              Official No.: ${escapeHtml(String(nodalOfficer.phone))}<br/>
+              Email: ${escapeHtml(String(nodalOfficer.email))}
+            </td>
           </tr>
         </table>
 

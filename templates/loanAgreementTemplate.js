@@ -14,7 +14,7 @@ const getLoanAgreementBody = (data) => {
             <p class="font-bold text-zinc-900 text-sm mb-1">Immediate Salary</p>
             <p class="text-[9px] text-zinc-500 mb-1">Under the umbrella of Lendigo Microcare</p>
             <p>CIN: U85300UP2020NPL139208</p>
-            <p>Regd. Office: Akme Business Centre (ABC), 4-5 Subcity Centre, Savina Circle, Opp. Krishi Upaz Mandi, Udaipur, Rajasthan – 313002</p>
+            <p>Regd. Office: Property No.38(PART), SAINIK NAGAR, NAGLA ALBATIYA, Agra, Agra, Agra, Uttar Pradesh, India, 282010.</p>
             <p>Web: immediatesalary.com</p>
             <p class="mt-1 font-bold">Date: ${data.sanctionDate}</p>
         </div>
@@ -33,7 +33,7 @@ const getLoanAgreementBody = (data) => {
                 <div class="bg-zinc-50 p-3 rounded-sm border border-zinc-200">
                     <p class="font-bold text-zinc-900 uppercase text-[10px] mb-1">Lender</p>
                     <p class="font-semibold text-zinc-800">Lendigo Microcare</p>
-                    <p class="text-[10px] text-zinc-600">Operating the Immediate Salary brand, a lending entity engaged in providing short-term personal loans in India, having its registered office at Akme Business Centre (ABC), 4-5 Subcity Centre, Savina Circle, Opp. Krishi Upaz Mandi, Udaipur, Rajasthan – 313002 ("Lender / We / Us"). Under the umbrella of Lendigo Microcare.</p>
+                    <p class="text-[10px] text-zinc-600">Operating the Immediate Salary brand, a lending entity engaged in providing short-term personal loans in India, having its registered office at Property No.38(PART), SAINIK NAGAR, NAGLA ALBATIYA, Agra, Agra, Agra, Uttar Pradesh, India, 282010 ("Lender / We / Us"). Under the umbrella of Lendigo Microcare.</p>
                 </div>
                 <div class="bg-zinc-50 p-3 rounded-sm border border-zinc-200 mt-3">
                     <p class="font-bold text-zinc-900 uppercase text-[10px] mb-1">Borrower</p>
@@ -62,7 +62,7 @@ const getLoanAgreementBody = (data) => {
                         </tr>` : '')}
                         <tr>
                             <td class="bg-zinc-50 font-semibold">Daily Interest Rate</td>
-                            <td>${data.dailyInterestRate}% per day</td>
+                            <td>${Number(data.dailyInterestRate)}% per day</td>
                         </tr>
                         <tr>
                             <td class="bg-zinc-50 font-semibold">Loan Tenure</td>
@@ -109,8 +109,13 @@ const getLoanAgreementBody = (data) => {
                 <li><strong>Reference Contact in Default:</strong> In case of repayment default, the Borrower authorizes the Lender to contact the references provided by the Borrower, including friends/family, solely for establishing contact and facilitating repayment, subject to applicable laws and regulatory guidelines.</li>
                 <li>The Lender reserves the absolute right to assign, transfer, or securitize the Loan and outstanding dues to any third party at its sole discretion.</li>
                 <li>This Agreement is governed by the laws of India. Any disputes arising out of this Agreement shall be subject to the exclusive jurisdiction of the courts/arbitration in New Delhi.</li>
-                <li><strong>Grievance Redressal:</strong> Mr. Deepak Kumar | Official No.: 9116013916 | Email: deepak.kumar@aarshfincon.com</li>
+                <li><strong>Grievance Redressal:</strong> Mrs. Payal | Official No.: +91 78274 86530 | Email: Support@immediatesalary.com</li>
             </ul>
+        </div>
+
+        <div class="avoid-break">
+            <h3 class="section-heading">5. Borrower Representations</h3>
+            <p>The Borrower hereby confirms that he/she has carefully read, fully understood and voluntarily accepted all the Terms and Conditions governing the loan facility, including the applicable charges, repayment obligations and other contractual provisions. The Borrower acknowledges that the consent and acceptance have been provided voluntarily, with full knowledge of the terms.</p>
         </div>
 
     </div>
