@@ -660,7 +660,7 @@ module.exports = {
 
     const companyInfo = {
       accountName: process.env.COMPANY_ACCOUNT_NAME || 'LENDIGO MICROCARE FOUNDATION',
-      upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay',
+      upiId: process.env.COMPANY_UPI_ID || '9958123377@pthdfc',
     };
 
     const mapOne = (r) => {

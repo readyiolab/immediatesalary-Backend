@@ -85,7 +85,7 @@ const REPAYMENT_LIST_COLUMNS =
 
 const COMPANY_INFO = () => ({
     accountName: process.env.COMPANY_ACCOUNT_NAME || 'LENDIGO MICROCARE FOUNDATION',
-    upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay',
+    upiId: process.env.COMPANY_UPI_ID || '9958123377@pthdfc',
 });
 
 async function resolveDailyRate(loan) {
@@ -639,7 +639,7 @@ exports.getCompanyPaymentInfo = async (req, res) => {
             accountNumber: process.env.COMPANY_ACCOUNT_NUMBER || '1612020000000462',
             ifscCode: process.env.COMPANY_IFSC_CODE || 'UTKS0001612',
             branchName: process.env.COMPANY_BRANCH_NAME || '',
-            upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay'
+            upiId: process.env.COMPANY_UPI_ID || '9958123377@pthdfc'
         };
 
         return res.status(200).json({ status: 1, data: paymentInfo });

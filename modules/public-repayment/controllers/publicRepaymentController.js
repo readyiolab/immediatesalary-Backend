@@ -85,7 +85,7 @@ exports.companyPaymentInfo = async (_req, res) => {
       accountNumber: process.env.COMPANY_ACCOUNT_NUMBER || '1612020000000462',
       ifscCode: process.env.COMPANY_IFSC_CODE || 'UTKS0001612',
       branchName: process.env.COMPANY_BRANCH_NAME || '',
-      upiId: process.env.COMPANY_UPI_ID || 'akmef70147219@barodampay',
+      upiId: process.env.COMPANY_UPI_ID || '9958123377@pthdfc',
     };
     return res.json({ status: 1, message: 'Company payment info', data });
   } catch (err) {
